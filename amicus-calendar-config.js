@@ -2,7 +2,7 @@
 window.AMICUS_CAL_CONFIG = {
   /* Paste the "Application (client) ID" from Microsoft Entra between the quotes.
      It is not a secret: it only identifies this website to Microsoft. */
-  outlookClientId: "",
+  outlookClientId: "20ece670-0635-4d58-8268-955cbe166337",
   outlookTenant: "amicus-properties.com",
   outlookTimeZone: "America/New_York",
 

@@ -111,6 +111,10 @@
     #miniCal{position:absolute;right:32px;top:20px;}
     @media(min-width:721px){.header .inner{min-height:292px;}}
     @media(max-width:720px){#miniCal{position:static;margin-top:24px;width:100%;}}
+    .now-row{max-width:960px;margin:0 auto;padding:20px 32px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;}
+    .now-row .weeks{padding:0;margin:0;max-width:none;}
+    #upNext .amx-scroll{max-height:250px;}
+    @media(max-width:720px){.now-row{grid-template-columns:minmax(0,1fr);}}
     .meta{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:0.5;margin-top:4px;}
     .section-label{max-width:960px;margin:0 auto;padding:40px 32px 0;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.4);font-weight:600;}
     .weeks{max-width:960px;margin:0 auto;padding:20px 32px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
@@ -139,7 +143,8 @@
 <script src="amicus-calendar.js"></script>
 <script>AmicusCalendar.mountMini(document.getElementById('miniCal'),{market:'lehigh',href:'lehigh-calendar.html'});</script>
 <div class="section-label">Weekly Checklists</div>
-<div class="weeks" id="curGrid"></div>
+<div class="now-row"><div class="weeks" id="curGrid"></div><div id="upNext"></div></div>
+<script>AmicusCalendar.mountUpcoming(document.getElementById('upNext'),{market:'lehigh',href:'lehigh-calendar.html',theme:'dark'});</script>
 
 <div class="archive-wrap">
   <button class="archive-toggle" onclick="toggleGrid('futureGrid',this)"><span id="futLbl">🔮 Future</span><span class="arch-caret">▸</span></button>

@@ -205,10 +205,12 @@
   </div>
 </div>
 <div class="tabs-bar"><div class="tabs" id="tabs"></div></div>
-<div class="content" id="content"></div>
-<style>.content.cal-wide{max-width:1180px;}</style>
+<div class="wk-row" id="wkRow"><div class="content" id="content"></div><aside id="upNext"></aside></div>
+<style>.wk-row{max-width:1260px;margin:0 auto;display:grid;grid-template-columns:minmax(0,900px) 320px;gap:8px;align-items:start;justify-content:center;}.wk-row .content{width:100%;}.wk-row #upNext{margin:28px 0 0;position:sticky;top:16px;}.wk-row.cal-wide{display:block;}.wk-row.cal-wide .content{max-width:1180px;}.wk-row.cal-wide #upNext{display:none;}
+@media(max-width:1100px){.wk-row{grid-template-columns:minmax(0,1fr);}.wk-row #upNext{position:static;margin:0 32px 32px;}}</style>
 <script src="amicus-calendar-config.js"></script>
 <script src="amicus-calendar.js"></script>
+<script>AmicusCalendar.mountUpcoming(document.getElementById('upNext'),{market:'lehigh',href:'lehigh-calendar.html',theme:'light'});</script>
 
 <script>
 const ACCENT="#7a4a12";
@@ -425,7 +427,7 @@ function renderContent(){
   if(!dbReady){ el.innerHTML='<div style="text-align:center;padding:60px;color:#999;">🔄 Connecting to live database…</div>'; return; }
 
   if(day.isMedia){ el.innerHTML=renderMedia(); return; }
-  el.classList.toggle('cal-wide',!!day.isCalendar);
+  document.getElementById('wkRow').classList.toggle('cal-wide',!!day.isCalendar);
   if(day.isCalendar){ if(!document.getElementById('amxCal')){ el.innerHTML='<div id="amxCal"></div>'; AmicusCalendar.mountMarket(document.getElementById('amxCal'),{market:MARKET_BASE}); } return; }
   if(day.isTikTok){ el.innerHTML=renderTikTok(); return; }
 

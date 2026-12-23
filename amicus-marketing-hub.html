@@ -207,6 +207,8 @@ function amicusLogout(){
   .hub-tabs{display:flex;justify-content:center;gap:8px;padding:22px 16px 0;}
   .hub-tabs button{font:600 14px 'DM Sans',sans-serif;color:rgba(255,255,255,.7);background:none;border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:10px 24px;cursor:pointer;}
   .hub-tabs button[aria-selected=true]{background:#fff;color:#0f0f0f;border-color:#fff;}
+  /* on the calendar the corner buttons scroll away instead of covering it */
+  body.on-cal #jakeIcon,body.on-cal #brooksIcon,body.on-cal #courtneyIcon,body.on-cal #amicusLogout{position:absolute;}
   #calPane{max-width:1320px;margin:0 auto;padding:28px 32px 60px;}
   @media(max-width:600px){#calPane{padding:24px 14px 48px;}}
 </style>
@@ -266,7 +268,7 @@ function amicusLogout(){
 <script>
 (function(){
   var mp=document.getElementById('marketsPane'),cp=document.getElementById('calPane'),a=document.getElementById('tabMarkets'),b=document.getElementById('tabCal'),up=false;
-  function show(){var c=location.hash==='#calendar';mp.hidden=c;cp.hidden=!c;a.setAttribute('aria-selected',!c);b.setAttribute('aria-selected',c);if(c&&!up){up=true;AmicusCalendar.mountOwners(cp);}}
+  function show(){var c=location.hash==='#calendar';mp.hidden=c;cp.hidden=!c;document.body.classList.toggle('on-cal',c);a.setAttribute('aria-selected',!c);b.setAttribute('aria-selected',c);if(c&&!up){up=true;AmicusCalendar.mountOwners(cp);}}
   a.onclick=function(){history.replaceState(null,'',location.pathname);show();};
   b.onclick=function(){location.hash='calendar';};
   window.addEventListener('hashchange',show);show();

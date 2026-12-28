@@ -105,17 +105,28 @@ window.AmicusTeam = (function () {
   function summary(p) { if (p.role === 'admin') return 'Everything'; return PERMS.map(function (x) { var l = list(p.perms && p.perms[x[0]]); return l ? x[1] + ': ' + l : ''; }).filter(Boolean).join('; '); }
   function mountPeople(root) {
     A.ready.then(function (me) {
-      if (!A.admin()) return; var logins = {}, loaded = false;
+      if (!A.admin()) return; var logins = {}, loaded = false, saved = {}, changed = {}, open = {}, PW = 'portfolios/jake-passwords/';
       root.innerHTML = '<div class="t-head"><h1>People and access</h1><div class="t-row"><button class="t-btn" data-import>Import a list</button><button class="t-btn pri" data-add>Add a person</button></div></div><input type="file" accept=".json,application/json" hidden data-file><div data-imp></div><div data-list><p class="t-mut">Loading…</p></div>';
-      function draw() { if (!loaded) return; var l = A.taggable('all'); root.querySelector('[data-list]').innerHTML = TYPES.map(function (r) { var g = l.filter(function (p) { return (p.type || p.role) === r[0]; }); return g.length ? '<h2>' + r[1] + '</h2>' + g.map(function (p) { return '<div class="t-task">' + init(p.name) + '<div><strong>' + esc(p.name) + '</strong><small>' + esc(p.role === 'admin' ? 'All markets' : list(p.markets) || 'No market') + '</small>' + (p.role === 'admin' ? '' : '<small>' + esc(summary(p)) + '</small>') + '</div><button class="t-btn" data-p="' + p.id + '">Edit</button></div>'; }).join('') : ''; }).join(''); }
+      /* Passwords you or Courtney set are kept where only master admins can read them. One a person picks for themselves is never saved. */
+      function chosen(p) { var s = saved[p.id]; return !!s && ((s.fresh && !p.newpw) || (changed[p.id] || 0) > (s.at || 0)); }
+      function pwLine(p) {
+        if (p.role === 'none') return ''; if (p.id === 'jake') return '<small>Password: set by email link</small>'; var s = saved[p.id];
+        if (chosen(p) || (!s && changed[p.id])) return '<small>Password: they chose their own</small>'; if (!s) return '<small>Password: not saved here</small>';
+        return '<small>Password: ' + (open[p.id] ? '<code class="t-pw">' + esc(s.pw) + '</code>' : '••••••••') + ' <button type="button" class="t-show" data-show="' + p.id + '" aria-label="' + (open[p.id] ? 'Hide' : 'Show') + ' ' + esc(p.name) + '’s password">' + (open[p.id] ? 'Hide' : 'Show') + '</button>' + (p.newpw ? ' · works once, then they pick their own' : '') + '</small>';
+      }
+      function tidy() { if (!loaded || !Object.keys(A.people).length) return; var u = {}; Object.keys(saved).forEach(function (k) { var p = A.people[k]; if (saved[k].pw && (!p || chosen(Object.assign({ id: k }, p)))) u[k + '/pw'] = null; }); if (Object.keys(u).length) db.ref(PW).update(u).catch(function (e) { console.error(e); }); }
+      function draw() { if (!loaded) return; tidy(); var l = A.taggable('all'); root.querySelector('[data-list]').innerHTML = TYPES.map(function (r) { var g = l.filter(function (p) { return (p.type || p.role) === r[0]; }); return g.length ? '<h2>' + r[1] + '</h2>' + g.map(function (p) { return '<div class="t-task">' + init(p.name) + '<div><strong>' + esc(p.name) + '</strong><small>' + esc(p.role === 'admin' ? 'All markets' : list(p.markets) || 'No market') + '</small>' + (p.role === 'admin' ? '' : '<small>' + esc(summary(p)) + '</small>') + pwLine(p) + '</div><button class="t-btn" data-p="' + p.id + '">Edit</button></div>'; }).join('') : ''; }).join(''); }
       db.ref('access/logins').on('value', function (s) { logins = s.val() || {}; loaded = true; draw(); }, fail('Logins didn’t load.')); A.onPeople(draw);
+      db.ref(PW).on('value', function (s) { saved = s.val() || {}; draw(); }, fail('Passwords didn’t load.'));
+      db.ref('activity').limitToLast(3000).on('value', function (s) { changed = {}; s.forEach(function (x) { var v = x.val(); if (v && v.what === 'Changed their password') changed[v.pid] = Math.max(changed[v.pid] || 0, v.at || 0); }); draw(); }, function (e) { console.error(e); });
 
       /* one person: make the login if there's a password, then save everything together */
       function store(id, rec, pw) {
         return (pw ? A.makeLogin(rec.user, pw) : Promise.resolve(null)).then(function (c) {
           var u = {}; u['access/people/' + id] = rec;
           if (c || rec.role === 'none') Object.keys(logins).forEach(function (k) { if (logins[k] === id) u['access/logins/' + k] = null; });
-          if (c) { u['access/logins/' + c.uid] = id; u['usernames/' + rec.user] = c.n; }
+          if (c) { u['access/logins/' + c.uid] = id; u['usernames/' + rec.user] = c.n; u[PW + id] = { pw: pw, fresh: !!rec.newpw, at: firebase.database.ServerValue.TIMESTAMP }; }
+          else if (rec.role === 'none') u[PW + id] = null; else if (rec.newpw && saved[id] && saved[id].pw) u[PW + id + '/fresh'] = true;
           return db.ref().update(u);
         });
       }
@@ -131,7 +142,7 @@ window.AmicusTeam = (function () {
           A.MARKETS.forEach(function (m) { f['m_' + m[0]].disabled = f.m_all.checked; }); PERMS.forEach(function (x) { A.MARKETS.forEach(function (m) { box(x[0], m[0]).disabled = box(x[0], 'all').checked; }); }); }
         f.addEventListener('change', function (e) { if (e.target.name === 'type' || /^m_/.test(e.target.name)) preset(); sync(); }); f.addEventListener('input', sync);
         if (isNew) preset(); else load(); sync();
-        if ($('[data-del]')) $('[data-del]').onclick = function () { if (!confirm('Remove ' + p.name + '? They lose access right away, and their tasks are deleted.')) return; var u = {}; u['access/people/' + id] = null; u['tasks/' + id] = null; u['tagged/' + id] = null; Object.keys(logins).forEach(function (k) { if (logins[k] === id) u['access/logins/' + k] = null; }); db.ref().update(u).then(function () { d.close(); A.log('Removed person', p.name); toast(p.name + ' removed'); }, fail('That didn’t save.')); };
+        if ($('[data-del]')) $('[data-del]').onclick = function () { if (!confirm('Remove ' + p.name + '? They lose access right away, and their tasks are deleted.')) return; var u = {}; u['access/people/' + id] = null; u['tasks/' + id] = null; u['tagged/' + id] = null; u[PW + id] = null; Object.keys(logins).forEach(function (k) { if (logins[k] === id) u['access/logins/' + k] = null; }); db.ref().update(u).then(function () { d.close(); A.log('Removed person', p.name); toast(p.name + ' removed'); }, fail('That didn’t save.')); };
         f.onsubmit = function (e) {
           e.preventDefault(); er.textContent = ''; var ty = type(), role = roleOf(ty), name = f.name.value.trim(), user = p.user || A.slug(name), pid = id || user, marks = {}, perms = {}, pw = own || role === 'none' ? '' : f.pw.value, has = Object.keys(logins).some(function (k) { return logins[k] === id; });
           if (!user) { er.textContent = 'Use letters or numbers in the name.'; return; }
@@ -147,11 +158,23 @@ window.AmicusTeam = (function () {
         };
       }
 
+      /* people added before passwords were kept: try each one from the file, and keep it only if it still works */
+      function fillIn(ps) {
+        var need = ps.filter(function (p) { var k = A.slug(p.name); return p.password && A.people[k] && k !== 'jake' && !(saved[k] && saved[k].pw); }), box = root.querySelector('[data-imp]'), i = 0, n = 0, bad = 0;
+        if (!need.length) { toast('Everyone in that file is already here.'); return; }
+        box.innerHTML = '<div class="t-ev"><strong>Everyone is already here</strong><p>Checking which passwords in the file still work, so you can see them here.</p><p class="t-mut" role="status" data-st></p></div>';
+        (function next() {
+          if (i >= need.length) { box.innerHTML = ''; toast(bad ? 'Couldn’t check ' + bad + ' of them. Import the same file again in a few minutes.' : n + ' of ' + need.length + ' passwords saved. Anyone left out has a different one now.', !!bad); return; }
+          var p = need[i++], k = A.slug(p.name); box.querySelector('[data-st]').textContent = p.name + ' (' + i + ' of ' + need.length + ')…';
+          A.checkLogin(A.people[k].user, p.password).then(function (ok) { if (!ok) return; n++; return db.ref(PW + k).set({ pw: p.password, fresh: !!A.people[k].newpw, at: firebase.database.ServerValue.TIMESTAMP }); }).catch(function (e) { console.error(e); bad++; }).then(next);
+        })();
+      }
+
       /* bring in a whole team from the file Claude made; people already here are left alone */
       function importList(data) {
         var ps = (data && data.people || []).filter(function (p) { return p && p.name && A.slug(p.name) && p.type && p.markets; }), fresh = ps.filter(function (p) { return !A.people[A.slug(p.name)] && A.slug(p.name) !== 'jake'; }), box = root.querySelector('[data-imp]');
         if (!ps.length) { toast('That file doesn’t have a list of people in it.', true); return; }
-        if (!fresh.length) { toast('Everyone in that file is already here.'); return; }
+        if (!fresh.length) { fillIn(ps); return; }
         box.innerHTML = '<div class="t-ev"><strong>Add ' + fresh.length + ' people?</strong>' + fresh.map(function (p) { return '<p><b>' + esc(p.name) + '</b> <span class="t-mut">' + esc(TYPES.filter(function (r) { return r[0] === p.type; })[0][1] + ', ' + list(p.markets)) + '</span></p>'; }).join('') + '<label class="t-ck wide"><input type="checkbox" data-own> Ask everyone to choose their own password at first sign-in</label><div class="t-act"><button class="t-btn pri" data-go>Add them</button><button class="t-btn" data-no>Cancel</button></div><p class="t-err" role="status"></p></div>';
         box.querySelector('[data-no]').onclick = function () { box.innerHTML = ''; };
         box.querySelector('[data-go]').onclick = function () {
@@ -165,7 +188,7 @@ window.AmicusTeam = (function () {
         };
       }
       root.querySelector('[data-file]').onchange = function () { var file = this.files[0]; this.value = ''; if (!file) return; file.text().then(function (x) { importList(JSON.parse(x)); }).catch(function () { toast('That file couldn’t be read. Choose the .json file.', true); }); };
-      root.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (e.target.closest('[data-add]')) form(); else if (e.target.closest('[data-import]')) root.querySelector('[data-file]').click(); else if (b) form(b.dataset.p); });
+      root.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'), sh = e.target.closest('[data-show]'); if (sh) { var k = sh.dataset.show; open[k] = !open[k]; draw(); var t = root.querySelector('[data-show="' + k + '"]'); if (t) t.focus(); } else if (e.target.closest('[data-add]')) form(); else if (e.target.closest('[data-import]')) root.querySelector('[data-file]').click(); else if (b) form(b.dataset.p); });
     });
   }
 

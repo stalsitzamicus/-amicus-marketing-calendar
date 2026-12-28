@@ -130,6 +130,10 @@ window.AMX = (function () {
       return aside(function (au) { function go(n) { return au.createUserWithEmailAndPassword(slug + '.' + n + BOX, password).then(function (c) { return { uid: c.user.uid, n: n }; }, function (e) { if (e.code === 'auth/email-already-in-use' && n < 60) return go(n + 1); throw e; }); } return go((s.val() || 0) + 1); });
     });
   };
+  /* true if this password still opens the login; false if it has been changed */
+  A.checkLogin = function (slug, password) {
+    return db.ref('usernames/' + slug).once('value').then(function (s) { return aside(function (au) { return au.signInWithEmailAndPassword(slug + '.' + (s.val() || 1) + BOX, password).then(function () { return true; }, function (e) { if (/wrong-password|invalid-credential|invalid-login-credentials|user-not-found/.test(e.code) || /INVALID_LOGIN_CREDENTIALS/.test(e.message)) return false; throw e; }); }); });
+  };
   A.signOut = function () { clearDevice(); return auth.signOut().then(function () { location.replace(HUB); }); };
 
   /* ---------- activity: who changed what, and when (only admins can read it; entries can't be edited) ---------- */
@@ -187,6 +191,11 @@ window.AMX = (function () {
   })();
 
   /* ---------- page furniture ---------- */
+  /* a Home link beside "Back to <market>", for everyone who can open the hub */
+  function homeLink() {
+    var b = document.querySelector('a.back'); if (!b || document.getElementById('amxHome') || !anyWeek() || (b.getAttribute('href') || '').split('#')[0] === HUB) return;
+    var h = document.createElement('a'); h.id = 'amxHome'; h.className = b.className; h.href = HUB; h.textContent = 'Home'; h.style.marginLeft = '22px'; b.after(h);
+  }
   function tidyLinks(root) {
     if (!A.me) return;
     (root || document).querySelectorAll('a[href]').forEach(function (a) { var h = a.getAttribute('href'); if (/^[^:?#\/]+\.html/.test(h)) a.classList.toggle('amx-no', !allowed(decodeURIComponent(h.split(/[?#]/)[0]))); });
@@ -203,11 +212,11 @@ window.AMX = (function () {
     b.onclick = function (e) { e.stopPropagation(); n.hidden = !n.hidden; b.setAttribute('aria-expanded', !n.hidden); };
     document.addEventListener('click', function (e) { if (!n.hidden && !n.contains(e.target)) { n.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
     d.querySelector('[data-out]').onclick = A.signOut;
-    d.querySelector('[data-pw]').onclick = function () { n.hidden = true; passwordScreen(false, function () { open_(); alert('Password changed.'); }); };
+    d.querySelector('[data-pw]').onclick = function () { n.hidden = true; passwordScreen(false, function () { A.log('Changed their password', ''); open_(); alert('Password changed.'); }); };
   }
   function open_() {
     html.classList.remove('amx-locked'); var w = document.getElementById('amxLock'); if (w) w.remove();
-    body(function () { tidyLinks(); chip(); if (!A.admin() && window.unlockCourtney) window.unlockCourtney = function () { alert('Only Jake and Courtney can change this.'); }; });
+    body(function () { tidyLinks(); homeLink(); chip(); if (!A.admin() && window.unlockCourtney) window.unlockCourtney = function () { alert('Only Jake and Courtney can change this.'); }; });
   }
 
   /* ---------- start: use what this device knows at once, then confirm it with the database ---------- */

@@ -9,11 +9,12 @@ window.AMICUS_CAL_CONFIG = {
   /* Markets shown on the owners' calendar. live:true = has a working calendar.
      To add a market after the trial, set live:true here. */
   markets: [
-    { id: "lehigh",     name: "Lehigh",     color: "#C98A3C", page: "lehigh-calendar.html", live: true, outlookCalendar: "Amicus Lehigh Marketing" },
-    { id: "binghamton", name: "Binghamton", color: "#4CAF50", live: false },
-    { id: "troy",       name: "Troy",       color: "#E05252", live: false },
-    { id: "savannah",   name: "Savannah",   color: "#E0B92E", live: false },
-    { id: "charleston", name: "Charleston", color: "#C1274C", live: false },
-    { id: "tulane",     name: "Tulane",     color: "#2BA99A", live: false }
+    { id: "lehigh",     name: "Lehigh",     color: "#C98A3C", live: true, outlookCalendar: "Amicus Lehigh Marketing" },
+    { id: "binghamton", name: "Binghamton", color: "#4CAF50", live: true },
+    { id: "troy",       name: "Troy",       color: "#E05252", live: true },
+    { id: "savannah",   name: "Savannah",   color: "#E0B92E", live: true },
+    { id: "charleston", name: "Charleston", color: "#D6487A", live: true },
+    { id: "tulane",     name: "Tulane",     color: "#2BA99A", live: true },
+    { id: "ohio",       name: "Ohio",       color: "#7C9CF0", live: true }
   ]
 };

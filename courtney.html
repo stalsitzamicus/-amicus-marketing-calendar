@@ -1,45 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem('amicus_auth_v1')==='feab5ada73c8ac57a981125a41320b920d70d84c4450da7914d90500ca5dd58c')location.replace('savannah.html');}catch(e){}</script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Courtney — Media Command</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<style id="cGateStyle">
-  html.c-locked body > *:not(#cLock){display:none !important;}
-  #cLock{position:fixed;inset:0;z-index:99999;background:#0f0f0f;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
-  #cLock .lc{width:min(400px,90vw);text-align:center;padding:40px 32px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#161616;}
-  #cLock .lm{font-family:'Playfair Display',serif;font-weight:900;font-size:30px;color:#fff;letter-spacing:2px;}
-  #cLock .ls{color:rgba(255,255,255,.55);font-size:13px;margin:6px 0 28px;letter-spacing:1px;text-transform:uppercase;}
-  #cLock input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0f0f0f;color:#fff;font-size:16px;outline:none;text-align:center;letter-spacing:1px;}
-  #cLock input:focus{border-color:rgba(255,255,255,.5);}
-  #cLock button{width:100%;margin-top:14px;padding:14px 16px;border-radius:10px;border:none;background:#fff;color:#0f0f0f;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
-  #cLock .le{color:#ff6b6b;font-size:13px;margin-top:12px;min-height:18px;}
-</style>
-<script>
-(function(){
-  var KEY='amicus_courtney_v1';
-  var HASH='9f2ab5d949cfefa8592eb05d544229f5c93e827f29fe3ed46c921c3422ac7afe';
-  try{ if(localStorage.getItem(KEY)===HASH) return; }catch(e){}
-  document.documentElement.classList.add('c-locked');
-  async function sha256(s){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
-  function build(){
-    var w=document.createElement('div');w.id='cLock';
-    w.innerHTML='<div class="lc"><div class="lm">COURTNEY</div><div class="ls">Media Command · Private</div><input type="password" id="cPw" placeholder="Enter your password" autocomplete="current-password"/><button id="cGo">Unlock</button><div class="le" id="cErr"></div></div>';
-    document.body.appendChild(w);
-    var inp=w.querySelector('#cPw'),err=w.querySelector('#cErr');
-    async function go(){var v=inp.value.trim();if(!v)return;var h;try{h=await sha256(v);}catch(e){err.textContent='Unlock unavailable in this browser.';return;}
-      if(h===HASH){try{localStorage.setItem(KEY,HASH);}catch(e){}document.documentElement.classList.remove('c-locked');w.remove();if(window.__cStart)window.__cStart();}
-      else{err.textContent='Incorrect password.';inp.value='';inp.focus();}}
-    w.querySelector('#cGo').addEventListener('click',go);inp.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
-    setTimeout(()=>inp.focus(),50);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-})();
-</script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="amicus-auth.js"></script>
+
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:'DM Sans',sans-serif;background:#0f1113;color:#e8eaed;min-height:100vh;}
@@ -139,7 +109,7 @@ function initFirebase(){
   });
 }
 window.__cStart=function(){ if(started)return; started=true; initFirebase(); };
-try{ if(localStorage.getItem('amicus_courtney_v1')==='9f2ab5d949cfefa8592eb05d544229f5c93e827f29fe3ed46c921c3422ac7afe') window.__cStart(); }catch(e){}
+window.__cStart();
 
 function allItems(){
   const out=[];

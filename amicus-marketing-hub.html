@@ -1,20 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- ===== AMICUS PASSWORD GATE (start) ===== -->
-<style id="amicusGateStyle">
-  html.amicus-locked body > *:not(#amicusLock){display:none !important;}
-  #amicusLock{position:fixed;inset:0;z-index:99999;background:#0f0f0f;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
-  #amicusLock .lock-card{width:min(400px,90vw);text-align:center;padding:40px 32px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:#161616;}
-  #amicusLock .lock-mark{font-family:'Playfair Display',serif;font-weight:900;font-size:32px;color:#fff;letter-spacing:2px;}
-  #amicusLock .lock-sub{color:rgba(255,255,255,0.55);font-size:13px;margin:6px 0 28px;letter-spacing:1px;text-transform:uppercase;}
-  #amicusLock input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:#0f0f0f;color:#fff;font-size:16px;outline:none;text-align:center;letter-spacing:1px;}
-  #amicusLock input:focus{border-color:rgba(255,255,255,0.5);}
-  #amicusLock button{width:100%;margin-top:14px;padding:14px 16px;border-radius:10px;border:none;background:#fff;color:#0f0f0f;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
-  #amicusLock button:hover{background:#e8e8e8;}
-  #amicusLock .lock-err{color:#ff6b6b;font-size:13px;margin-top:12px;min-height:18px;}
-  #amicusLock .lock-note{color:rgba(255,255,255,0.35);font-size:12px;margin-top:20px;}
-
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="amicus-auth.js"></script>
+<style>
     .portfolio-label{max-width:960px;margin:0 auto;padding:30px 32px 0;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.4);font-weight:600;}
     .cities.southern{padding-top:24px;}
     .city-card.charleston{background:linear-gradient(135deg,#4a1020 0%,#2b0a14 100%);border:1px solid rgba(193,39,76,0.3);}
@@ -23,77 +14,7 @@
     .city-card.tulane .city-pill{background:rgba(113,197,232,0.18);color:#71C5E8;}
     .city-card.savannah{background:linear-gradient(135deg,#3d2e00 0%,#211900 100%);border:1px solid rgba(212,160,23,0.35);}
     .city-card.savannah .city-pill{background:rgba(249,168,37,0.2);color:#FFD54F;}
-  </style>
-<script id="amicusGateScript">
-(function(){
-  var KEY = 'amicus_auth_v1';
-  var HASH = '576998560b830406a1a75b58651422a9d5dd7e09bec82310f52dc3200920a029';
-
-  // Already unlocked on this device? Let the page load normally.
-  var MCK_HASH = 'feab5ada73c8ac57a981125a41320b920d70d84c4450da7914d90500ca5dd58c'; /* McKinsey: Savannah only */
-  var MCK_OK = /^savannah/i.test(decodeURIComponent(location.pathname.split('/').pop()||''));
-  try { var _sv = localStorage.getItem(KEY); if (_sv === HASH) return;
-    if (_sv === MCK_HASH) { if (MCK_OK) return; document.documentElement.classList.add('amicus-locked'); location.replace('savannah.html'); return; } } catch(e) {}
-
-  document.documentElement.classList.add('amicus-locked');
-
-  async function sha256(str){
-    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-  }
-
-  function buildLock(){
-    var wrap = document.createElement('div');
-    wrap.id = 'amicusLock';
-    wrap.innerHTML =
-      '<div class="lock-card">' +
-        '<div class="lock-mark">AMICUS</div>' +
-        '<div class="lock-sub">Team Access Only</div>' +
-        '<input type="password" id="amicusPw" placeholder="Enter team password" autocomplete="current-password"/>' +
-        '<button id="amicusGo">Unlock</button>' +
-        '<div class="lock-err" id="amicusErr"></div>' +
-        '<div class="lock-note">This device will stay signed in.</div>' +
-      '</div>';
-    document.body.appendChild(wrap);
-
-    var input = wrap.querySelector('#amicusPw');
-    var err = wrap.querySelector('#amicusErr');
-
-    async function attempt(){
-      var val = input.value.trim();
-      if (!val) return;
-      var h;
-      try { h = await sha256(val); }
-      catch(e){ err.textContent = 'Unlock unavailable in this browser.'; return; }
-      if (h === MCK_HASH){
-        try { localStorage.setItem(KEY, MCK_HASH); } catch(e) {}
-        if (!MCK_OK) { location.replace('savannah.html'); return; }
-        document.documentElement.classList.remove('amicus-locked'); wrap.remove(); return;
-      }
-      if (h === HASH){
-        try { localStorage.setItem(KEY, HASH); } catch(e) {}
-        document.documentElement.classList.remove('amicus-locked');
-        wrap.remove();
-      } else {
-        err.textContent = 'Incorrect password. Please try again.';
-        input.value = '';
-        input.focus();
-      }
-    }
-
-    wrap.querySelector('#amicusGo').addEventListener('click', attempt);
-    input.addEventListener('keydown', function(e){ if (e.key === 'Enter') attempt(); });
-    setTimeout(function(){ input.focus(); }, 50);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', buildLock);
-  } else {
-    buildLock();
-  }
-})();
-</script>
-<!-- ===== AMICUS PASSWORD GATE (end) ===== -->
+</style>
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -117,6 +38,8 @@
     .city-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.08) 0%,transparent 60%);pointer-events:none;}
     .city-card.bing{background:linear-gradient(135deg,#1a4a1a 0%,#0d2b0d 100%);border:1px solid rgba(76,175,80,0.3);}
     .city-card.troy{background:linear-gradient(135deg,#4a1a1a 0%,#2b0d0d 100%);border:1px solid rgba(211,47,47,0.3);}
+    .city-card.ohio{background:linear-gradient(135deg,#5c0c14 0%,#2a0508 100%);border:1px solid rgba(200,60,70,0.35);}
+    .city-card.ohio .city-pill{background:rgba(220,80,90,0.2);color:#F5A3A8;}
     .city-card.lehigh{background:linear-gradient(135deg,#3a2200 0%,#1f1200 100%);border:1px solid rgba(139,90,43,0.3);}
     .city-logo{width:80px;height:80px;border-radius:14px;object-fit:contain;margin-bottom:20px;padding:8px;background:rgba(255,255,255,0.1);display:block;}
     .city-logo.white-bg{background:white;}
@@ -173,24 +96,10 @@
   .city-card .hold-tag{position:absolute;top:10px;right:10px;background:#7a1f1f;color:#fff;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 10px;border-radius:6px;z-index:3;}
 </style>
 <body>
-<style id="amicusLogoutStyle">
-  #amicusLogout{position:fixed;top:16px;right:16px;z-index:9998;height:44px;padding:0 18px;border-radius:22px;
-    background:linear-gradient(135deg,#2b2b2b,#141414);border:1px solid rgba(255,255,255,0.18);color:#fff;
-    font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;letter-spacing:.5px;cursor:pointer;
-    box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:transform .15s,border-color .15s;}
-  #amicusLogout:hover{transform:scale(1.04);border-color:rgba(255,255,255,0.45);}
-</style>
-<button id="amicusLogout" type="button" onclick="amicusLogout()" title="Log out of this device">⎋ Log out</button>
-<script>
-function amicusLogout(){
-  if(!confirm('Log out of Amicus on this device?')) return;
-  ['amicus_auth_v1','amicus_jake_v1','amicus_courtney_v1','amicus_brooks_v1','amicus_ol_on'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
-  location.replace('amicus-marketing-hub.html');
-}
-</script>
+
 
 <a id="jakeIcon" href="jake.html" title="Jake — private" aria-label="Jake private tab">J<span class="lockdot">🔒</span></a>
-<a id="brooksIcon" href="brooks.html" title="Brooks — owner" aria-label="Brooks owner tab">B<span class="lockdot">🔒</span></a>
+<a id="brooksIcon" href="brooks.html" title="Executive dashboard" aria-label="Executive dashboard">B<span class="lockdot">🔒</span></a>
 <a id="courtneyIcon" href="courtney.html" title="Courtney — media" aria-label="Courtney media tab">C<span class="lockdot">🔒</span></a>
 
 <div class="hero">
@@ -208,7 +117,7 @@ function amicusLogout(){
   .hub-tabs button{font:600 14px 'DM Sans',sans-serif;color:rgba(255,255,255,.7);background:none;border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:10px 24px;cursor:pointer;}
   .hub-tabs button[aria-selected=true]{background:#fff;color:#0f0f0f;border-color:#fff;}
   /* on the calendar the corner buttons scroll away instead of covering it */
-  body.on-cal #jakeIcon,body.on-cal #brooksIcon,body.on-cal #courtneyIcon,body.on-cal #amicusLogout{position:absolute;}
+  body.on-cal #jakeIcon,body.on-cal #brooksIcon,body.on-cal #courtneyIcon{position:absolute;}
   #calPane{max-width:1320px;margin:0 auto;padding:28px 32px 60px;}
   @media(max-width:600px){#calPane{padding:24px 14px 48px;}}
 </style>
@@ -234,6 +143,12 @@ function amicusLogout(){
     <h2>Lehigh</h2>
     <div class="university">Lehigh University</div>
     <div class="city-pill">→ View Weeks</div>
+  </a>
+  <a class="city-card ohio" href="ohio.html">
+    <div class="city-logo white-bg" style="display:grid;place-items:center;font:900 44px/1 'Playfair Display',serif;color:#8a1220;">O</div>
+    <h2>Ohio</h2>
+    <div class="university">Oxford, Ohio</div>
+    <div class="city-pill">→ View Calendar</div>
   </a>
 </div>
 

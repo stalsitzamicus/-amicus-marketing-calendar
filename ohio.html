@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="amicus-auth.js"></script>
+<style>
+  /* Archive group */
+  .archive-wrap{max-width:960px;margin:0 auto;padding:0 32px 60px;}
+  .archive-toggle{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.75);border-radius:14px;padding:16px 20px;font-family:inherit;font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .15s,border-color .15s;}
+  .archive-toggle:hover{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.28);}
+  .arch-caret{font-size:14px;}
+  .weeks.archive-grid{display:none;padding-top:20px;}
+</style>
+
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ohio — Amicus Marketing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'DM Sans',sans-serif;background:#0f0f0f;min-height:100vh;color:white;}
+    .header{background:linear-gradient(135deg,#5c0c14 0%,#2a0508 100%);border-bottom:1px solid rgba(255,255,255,0.1);}
+    .header .inner{max-width:960px;margin:0 auto;padding:36px 32px 40px;}
+    .back{display:inline-block;color:rgba(255,255,255,0.55);text-decoration:none;font-size:13px;margin-bottom:24px;}
+    .back:hover{color:white;}
+    .top-row{display:flex;align-items:center;gap:20px;}
+    .logo-wrap img{width:72px;height:72px;border-radius:14px;object-fit:contain;padding:6px;background:rgba(255,255,255,0.1);display:block;}
+    h1{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;}
+    .mk-letter{display:grid;place-items:center;width:72px;height:72px;font:900 44px/1 "Playfair Display",serif;color:#8a1220;}
+    .header .inner{position:relative;}
+    #topRight{position:absolute;right:32px;top:20px;display:flex;gap:16px;align-items:stretch;}
+    #upWrap{position:relative;width:324px;}
+    #upNext{position:absolute;inset:0;border-radius:14px!important;padding:12px 10px 8px!important;background:rgba(0,0,0,.28)!important;border-color:rgba(255,255,255,.14)!important;}
+    #upNext .amx-scroll{flex:1;min-height:0;max-height:none;}
+    @media(min-width:921px){.header .inner{min-height:312px;}}
+    @media(max-width:920px){#topRight{position:static;margin-top:24px;}#upWrap{flex:1;width:auto;min-width:0;}}
+    @media(max-width:640px){#topRight{flex-direction:column;}#miniCal{width:100%;}#upWrap{flex:none;}#upNext{position:static;}#upNext .amx-scroll{max-height:250px;}}
+    .meta{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:0.5;margin-top:4px;}
+    .section-label{max-width:960px;margin:0 auto;padding:40px 32px 0;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.4);font-weight:600;}
+    .weeks{max-width:960px;margin:0 auto;padding:20px 32px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
+    .week-card{border-radius:18px;padding:28px;background:linear-gradient(135deg,#5c0c14 0%,#2a0508 100%);border:1px solid rgba(255,255,255,0.12);text-decoration:none;color:white;display:block;transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden;}
+    .week-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.07) 0%,transparent 60%);pointer-events:none;}
+    .week-card:hover{transform:translateY(-3px);box-shadow:0 16px 50px rgba(0,0,0,0.5);}
+    .week-kicker{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:0.5;margin-bottom:8px;}
+    .week-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:16px;}
+    .week-pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:7px 15px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.12);color:#71C5E8;}
+    .footer{text-align:center;padding:30px;color:rgba(255,255,255,0.3);font-size:12px;}
+  </style>
+</head>
+<body>
+<div class="header">
+  <div class="inner">
+    <a class="back" href="amicus-marketing-hub.html">&larr; Back to Hub</a>
+    <div class="top-row">
+      <div class="logo-wrap" style="background:white;border-radius:14px;"><span class="mk-letter">O</span></div>
+      <div><h1>Ohio</h1><div class="meta">Oxford, Ohio</div></div>
+    </div>
+    <div id="topRight"><div id="miniCal"></div><div id="upWrap"><div id="upNext"></div></div></div>
+  </div>
+</div>
+
+<script src="amicus-calendar-config.js"></script>
+<script src="amicus-calendar.js"></script>
+<script>AmicusCalendar.mountMini(document.getElementById('miniCal'),{market:'ohio',href:'ohio-calendar.html'});AmicusCalendar.mountUpcoming(document.getElementById('upNext'),{market:'ohio',href:'ohio-calendar.html',theme:'dark'});</script>
+<div class="section-label">Weekly Checklists</div>
+<p style="max-width:960px;margin:0 auto;padding:20px 32px 80px;color:#a39c93">No checklists for Ohio yet.</p>
+</body>
+</html>

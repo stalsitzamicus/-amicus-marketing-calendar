@@ -1,76 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem('amicus_auth_v1')==='feab5ada73c8ac57a981125a41320b920d70d84c4450da7914d90500ca5dd58c')location.replace('savannah.html');}catch(e){}</script>
-<!-- ===== BROOKS GATE (start) ===== -->
-<style id="brooksGateStyle">
-  html.brooks-locked body > *:not(#brooksLock){display:none !important;}
-  #brooksLock{position:fixed;inset:0;z-index:99999;background:#0f0f0f;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
-  #brooksLock .lock-card{width:min(400px,90vw);text-align:center;padding:40px 32px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:#161616;}
-  #brooksLock .lock-mark{font-family:'Playfair Display',serif;font-weight:900;font-size:30px;color:#fff;letter-spacing:2px;}
-  #brooksLock .lock-sub{color:rgba(255,255,255,0.55);font-size:13px;margin:6px 0 28px;letter-spacing:1px;text-transform:uppercase;}
-  #brooksLock input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:#0f0f0f;color:#fff;font-size:16px;outline:none;text-align:center;letter-spacing:2px;}
-  #brooksLock input:focus{border-color:rgba(255,255,255,0.5);}
-  #brooksLock button{width:100%;margin-top:14px;padding:14px 16px;border-radius:10px;border:none;background:#fff;color:#0f0f0f;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
-  #brooksLock button:hover{background:#e8e8e8;}
-  #brooksLock .lock-err{color:#ff6b6b;font-size:13px;margin-top:12px;min-height:18px;}
-  #brooksLock .lock-note{color:rgba(255,255,255,0.35);font-size:12px;margin-top:20px;}
-</style>
-<script id="brooksGateScript">
-(function(){
-  var KEY = 'amicus_brooks_v1';
-  var HASH = '7f56fbfae5ccd7d689e29409cf39ba4884511a326a70a77671326ec1ae73fd99';
-  try { if (localStorage.getItem(KEY) === HASH) return; } catch(e) {}
-  document.documentElement.classList.add('brooks-locked');
-  async function sha256(str){
-    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-  }
-  function buildLock(){
-    var wrap = document.createElement('div');
-    wrap.id = 'brooksLock';
-    wrap.innerHTML =
-      '<div class="lock-card">' +
-        '<div class="lock-mark">BROOKS</div>' +
-        '<div class="lock-sub">Owner Access</div>' +
-        '<input type="password" id="bPw" placeholder="Enter password" autocomplete="current-password" inputmode="numeric"/>' +
-        '<button id="bGo">Unlock</button>' +
-        '<div class="lock-err" id="bErr"></div>' +
-        '<div class="lock-note">This device will stay signed in.</div>' +
-      '</div>';
-    document.body.appendChild(wrap);
-    var input = wrap.querySelector('#bPw');
-    var err = wrap.querySelector('#bErr');
-    async function attempt(){
-      var val = input.value.trim();
-      if (!val) return;
-      var h;
-      try { h = await sha256(val); }
-      catch(e){ err.textContent = 'Unlock unavailable in this browser.'; return; }
-      if (h === HASH){
-        try { localStorage.setItem(KEY, HASH); } catch(e) {}
-        document.documentElement.classList.remove('brooks-locked');
-        wrap.remove();
-      } else {
-        err.textContent = 'Incorrect password. Please try again.';
-        input.value = ''; input.focus();
-      }
-    }
-    wrap.querySelector('#bGo').addEventListener('click', attempt);
-    input.addEventListener('keydown', function(e){ if (e.key === 'Enter') attempt(); });
-    setTimeout(function(){ input.focus(); }, 50);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildLock);
-  else buildLock();
-})();
-</script>
-<!-- ===== BROOKS GATE (end) ===== -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="amicus-auth.js"></script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Brooks — Owner</title>
+  <title>Executive dashboard — Amicus</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;}
     body{font-family:'DM Sans',sans-serif;background:#0f0f0f;color:#fff;min-height:100vh;}
@@ -118,9 +56,9 @@
 <div class="wrap">
   <div class="top">
     <a class="back" href="amicus-marketing-hub.html">← Back to Hub</a>
-    <button class="signout" id="signout">Sign out this device</button>
+    <button class="signout" id="signout" hidden></button>
   </div>
-  <h1>Brooks</h1>
+  <h1 id="exName">Executive dashboard</h1>
   <div class="sub" id="brSub">Owner — portfolio overview</div>
   <div class="sync" id="sync">⏳ Connecting…</div>
 
@@ -169,7 +107,7 @@ const WEEK_LABEL=AMICUS.label(AMICUS.currentWeek());   // auto-rolls every Wedne
 try{document.getElementById("brSub").textContent="Owner — portfolio overview · "+WEEK_LABEL;}catch(e){}
 const PORTFOLIOS=AMICUS.currentPortfolios();
 const HOLD=AMICUS.HOLD.slice();   // Charleston on hold
-const NKEY="brooks-notes";
+const NKEY=(window.AMX&&AMX.me)?(AMX.me.pid==="brooks"?"brooks-notes":"exec-notes-"+AMX.me.pid):"none";
 // Past weeks kept for safe keeping — read-only, live from their own boards.
 const ARCHIVE_WEEKS=AMICUS.pastWeeks().concat([   // finished weeks roll in here automatically
   {label:"Sep 9 – Sep 15, 2026", portfolios:[

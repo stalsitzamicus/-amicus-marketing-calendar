@@ -1,76 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem('amicus_auth_v1')==='feab5ada73c8ac57a981125a41320b920d70d84c4450da7914d90500ca5dd58c')location.replace('savannah.html');}catch(e){}</script>
-<!-- ===== JAKE PRIVATE GATE (start) ===== -->
-<style id="jakeGateStyle">
-  html.jake-locked body > *:not(#jakeLock){display:none !important;}
-  #jakeLock{position:fixed;inset:0;z-index:99999;background:#0f0f0f;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
-  #jakeLock .lock-card{width:min(400px,90vw);text-align:center;padding:40px 32px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:#161616;}
-  #jakeLock .lock-mark{font-family:'Playfair Display',serif;font-weight:900;font-size:32px;color:#fff;letter-spacing:2px;}
-  #jakeLock .lock-sub{color:rgba(255,255,255,0.55);font-size:13px;margin:6px 0 28px;letter-spacing:1px;text-transform:uppercase;}
-  #jakeLock input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:#0f0f0f;color:#fff;font-size:16px;outline:none;text-align:center;letter-spacing:1px;}
-  #jakeLock input:focus{border-color:rgba(255,255,255,0.5);}
-  #jakeLock button{width:100%;margin-top:14px;padding:14px 16px;border-radius:10px;border:none;background:#fff;color:#0f0f0f;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
-  #jakeLock button:hover{background:#e8e8e8;}
-  #jakeLock .lock-err{color:#ff6b6b;font-size:13px;margin-top:12px;min-height:18px;}
-  #jakeLock .lock-note{color:rgba(255,255,255,0.35);font-size:12px;margin-top:20px;}
-</style>
-<script id="jakeGateScript">
-(function(){
-  var KEY = 'amicus_jake_v1';
-  var HASH = 'e7cf3ef4f17c3999a94f2c6f612e8a888e5b1026878e4e19398b23bd38ec221a';
-  try { if (localStorage.getItem(KEY) === HASH) return; } catch(e) {}
-  document.documentElement.classList.add('jake-locked');
-  async function sha256(str){
-    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-  }
-  function buildLock(){
-    var wrap = document.createElement('div');
-    wrap.id = 'jakeLock';
-    wrap.innerHTML =
-      '<div class="lock-card">' +
-        '<div class="lock-mark">JAKE</div>' +
-        '<div class="lock-sub">Private — Jake Only</div>' +
-        '<input type="password" id="jakePw" placeholder="Enter password" autocomplete="current-password"/>' +
-        '<button id="jakeGo">Unlock</button>' +
-        '<div class="lock-err" id="jakeErr"></div>' +
-        '<div class="lock-note">This device will stay signed in.</div>' +
-      '</div>';
-    document.body.appendChild(wrap);
-    var input = wrap.querySelector('#jakePw');
-    var err = wrap.querySelector('#jakeErr');
-    async function attempt(){
-      var val = input.value.trim();
-      if (!val) return;
-      var h;
-      try { h = await sha256(val); }
-      catch(e){ err.textContent = 'Unlock unavailable in this browser.'; return; }
-      if (h === HASH){
-        try { localStorage.setItem(KEY, HASH); } catch(e) {}
-        document.documentElement.classList.remove('jake-locked');
-        wrap.remove();
-      } else {
-        err.textContent = 'Incorrect password. Please try again.';
-        input.value = ''; input.focus();
-      }
-    }
-    wrap.querySelector('#jakeGo').addEventListener('click', attempt);
-    input.addEventListener('keydown', function(e){ if (e.key === 'Enter') attempt(); });
-    setTimeout(function(){ input.focus(); }, 50);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildLock);
-  else buildLock();
-})();
-</script>
-<!-- ===== JAKE PRIVATE GATE (end) ===== -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="amicus-auth.js"></script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Jake — Private</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;}
     body{font-family:'DM Sans',sans-serif;background:#0f0f0f;color:#fff;min-height:100vh;}

@@ -1,101 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- ===== AMICUS PASSWORD GATE (start) ===== -->
-<style id="amicusGateStyle">
-  html.amicus-locked body > *:not(#amicusLock){display:none !important;}
-  #amicusLock{position:fixed;inset:0;z-index:99999;background:#0f0f0f;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
-  #amicusLock .lock-card{width:min(400px,90vw);text-align:center;padding:40px 32px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:#161616;}
-  #amicusLock .lock-mark{font-family:'Playfair Display',serif;font-weight:900;font-size:32px;color:#fff;letter-spacing:2px;}
-  #amicusLock .lock-sub{color:rgba(255,255,255,0.55);font-size:13px;margin:6px 0 28px;letter-spacing:1px;text-transform:uppercase;}
-  #amicusLock input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:#0f0f0f;color:#fff;font-size:16px;outline:none;text-align:center;letter-spacing:1px;}
-  #amicusLock input:focus{border-color:rgba(255,255,255,0.5);}
-  #amicusLock button{width:100%;margin-top:14px;padding:14px 16px;border-radius:10px;border:none;background:#fff;color:#0f0f0f;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
-  #amicusLock button:hover{background:#e8e8e8;}
-  #amicusLock .lock-err{color:#ff6b6b;font-size:13px;margin-top:12px;min-height:18px;}
-  #amicusLock .lock-note{color:rgba(255,255,255,0.35);font-size:12px;margin-top:20px;}
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="amicus-auth.js"></script>
+<style>
     .qty-row{margin-top:10px;font-size:13px;color:#555;}
     .qty-select{margin-left:6px;padding:5px 10px;border-radius:8px;border:1px solid #ccc;font-size:14px;background:white;cursor:pointer;}
     .qty-of{color:#999;font-size:12px;margin-left:4px;}
-  </style>
-<script id="amicusGateScript">
-(function(){
-  var KEY = 'amicus_auth_v1';
-  var HASH = '576998560b830406a1a75b58651422a9d5dd7e09bec82310f52dc3200920a029';
-
-  // Already unlocked on this device? Let the page load normally.
-  var MCK_HASH = 'feab5ada73c8ac57a981125a41320b920d70d84c4450da7914d90500ca5dd58c'; /* McKinsey: Savannah only */
-  var MCK_OK = /^savannah/i.test(decodeURIComponent(location.pathname.split('/').pop()||''));
-  try { var _sv = localStorage.getItem(KEY); if (_sv === HASH) return;
-    if (_sv === MCK_HASH) { if (MCK_OK) return; document.documentElement.classList.add('amicus-locked'); location.replace('savannah.html'); return; } } catch(e) {}
-
-  document.documentElement.classList.add('amicus-locked');
-
-  async function sha256(str){
-    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-  }
-
-  function buildLock(){
-    var wrap = document.createElement('div');
-    wrap.id = 'amicusLock';
-    wrap.innerHTML =
-      '<div class="lock-card">' +
-        '<div class="lock-mark">AMICUS</div>' +
-        '<div class="lock-sub">Team Access Only</div>' +
-        '<input type="password" id="amicusPw" placeholder="Enter team password" autocomplete="current-password"/>' +
-        '<button id="amicusGo">Unlock</button>' +
-        '<div class="lock-err" id="amicusErr"></div>' +
-        '<div class="lock-note">This device will stay signed in.</div>' +
-      '</div>';
-    document.body.appendChild(wrap);
-
-    var input = wrap.querySelector('#amicusPw');
-    var err = wrap.querySelector('#amicusErr');
-
-    async function attempt(){
-      var val = input.value.trim();
-      if (!val) return;
-      var h;
-      try { h = await sha256(val); }
-      catch(e){ err.textContent = 'Unlock unavailable in this browser.'; return; }
-      if (h === MCK_HASH){
-        try { localStorage.setItem(KEY, MCK_HASH); } catch(e) {}
-        if (!MCK_OK) { location.replace('savannah.html'); return; }
-        document.documentElement.classList.remove('amicus-locked'); wrap.remove(); return;
-      }
-      if (h === HASH){
-        try { localStorage.setItem(KEY, HASH); } catch(e) {}
-        document.documentElement.classList.remove('amicus-locked');
-        wrap.remove();
-      } else {
-        err.textContent = 'Incorrect password. Please try again.';
-        input.value = '';
-        input.focus();
-      }
-    }
-
-    wrap.querySelector('#amicusGo').addEventListener('click', attempt);
-    input.addEventListener('keydown', function(e){ if (e.key === 'Enter') attempt(); });
-    setTimeout(function(){ input.focus(); }, 50);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', buildLock);
-  } else {
-    buildLock();
-  }
-})();
-</script>
-<!-- ===== AMICUS PASSWORD GATE (end) ===== -->
+</style>
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Lehigh — Amicus Marketing Checklist</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <!-- Firebase v9 compat (works in plain HTML) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
 
     *{box-sizing:border-box;margin:0;padding:0;}

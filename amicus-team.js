@@ -17,7 +17,7 @@ window.AmicusTeam = (function () {
   /* ================= My work ================= */
   function mountMy(root) {
     A.ready.then(function (me) {
-      var tasks = {}, evs = {}, subs = {}, team = {}, tsubs = {}, today = iso(new Date()), boss = A.can('assign'), look = boss || A.can('seetasks'), refs = me.role === 'intern' || boss, form = '', pick = '';
+      var tasks = {}, evs = {}, subs = {}, team = {}, tsubs = {}, today = iso(new Date()), boss = A.can('assign'), look = boss || A.can('seetasks'), refs = me.role === 'intern' || boss, pick = '';
       var cals = A.MARKETS.filter(function (m) { return A.can('seecal', m[0]); });
       root.innerHTML = '<h1>Hi ' + esc(me.name) + '</h1>' + (cals.length ? '<p class="t-cals">' + cals.map(function (m) { return '<a href="' + m[0] + '-calendar.html">' + m[1] + ' calendar</a>'; }).join('') + '</p>' : '') + '<div class="t-grid"><section><h2>My tasks</h2><div data-tasks><p class="t-mut">Loading…</p></div></section><section><h2>My events</h2><div data-events><p class="t-mut">Loading…</p></div></section></div>' + (look ? '<section data-team></section>' : '') + (refs ? '<section><h2>Referrals</h2><div data-ref></div></section>' : '');
       var $ = function (s) { return root.querySelector(s); };
@@ -71,11 +71,29 @@ window.AmicusTeam = (function () {
 
       /* --- referrals: a Monday form shown in the page; nothing is stored on this site --- */
       function monday(v) { v = String(v || ''); var m = v.match(/src=["']([^"']+)["']/); v = (m ? m[1] : v).trim().replace(/&amp;/g, '&'); try { var u = new URL(v); if (u.protocol !== 'https:' || !/(^|\.)monday\.com$|^wkf\.ms$/.test(u.hostname)) return ''; if (u.hostname === 'forms.monday.com' && /^\/forms\/(?!embed\/)/.test(u.pathname)) u.pathname = u.pathname.replace('/forms/', '/forms/embed/'); return u.href; } catch (e) { return ''; } }
+      var forms = {}, refMk = '', shown = null;
+      var myMk = A.MARKETS.filter(function (m) { return me.role === 'intern' ? A.inMk(me, m[0]) : A.can('assign', m[0]); });
+      /* opens the form with the person's name already in it (the Monday question that listens for "intern") */
+      function named(u) { try { var x = new URL(u); x.searchParams.set('intern', me.name); return x.href; } catch (e) { return u; } }
       function drawRef() {
-        $('[data-ref]').innerHTML = (form ? '<iframe class="t-form" title="Referral form" src="' + esc(form) + '"></iframe><a class="t-link" target="_blank" rel="noopener" href="' + esc(form) + '">Open the form in its own tab</a>' : '<div class="t-ph"><strong>Referral form coming soon</strong><p>You’ll be able to send in referrals right here.</p></div>') + (A.admin() ? '<form class="t-inline" data-form><label>Monday form link or embed code<input name="u" value="' + esc(form) + '" placeholder="https://forms.monday.com/…"></label><button class="t-btn">Save</button></form>' : '');
-        var f = $('[data-form]'); if (f) f.onsubmit = function (e) { e.preventDefault(); var v = f.u.value.trim(), u = monday(v); if (v && !u) { toast('That isn’t a Monday form link. Copy it from the form’s Share menu in Monday.', true); return; } db.ref('settings/referralForm').set(u || null).then(function () { A.log(u ? 'Set the referral form' : 'Removed the referral form', 'Referrals'); toast(u ? 'Referral form added' : 'Referral form removed'); }, fail('The form link didn’t save.')); };
+        var has = myMk.filter(function (m) { return forms[m[0]]; }); if (!has.some(function (m) { return m[0] === refMk; })) refMk = has.length ? has[0][0] : '';
+        var src = refMk ? named(forms[refMk]) : '', key = src + '|' + has.map(function (m) { return m[0]; }).join(); if (key === shown) return; shown = key; /* don't reload a half-filled form */
+        $('[data-refform]').innerHTML = (has.length > 1 ? '<label class="t-pick">Market<select data-refmk>' + has.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === refMk ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></label>' : '')
+          + (src ? '<iframe class="t-form" title="' + esc(mk(refMk)) + ' referral form" src="' + esc(src) + '"></iframe><a class="t-link" target="_blank" rel="noopener" href="' + esc(src.replace('/forms/embed/', '/forms/')) + '">Open the form in its own tab</a>' : '<div class="t-ph"><strong>Referral form coming soon</strong><p>You’ll be able to send in referrals right here.</p></div>');
       }
-      if (!refs) return; drawRef(); db.ref('settings/referralForm').on('value', function (s) { form = monday(s.val()); drawRef(); }, function () { });
+      if (!refs) return;
+      $('[data-ref]').innerHTML = '<div data-refform></div>' + (A.admin() ? '<details><summary>Set up each market’s form</summary><form data-form>' + A.MARKETS.map(function (m) { return '<label class="t-reflink">' + m[1] + '<input name="f_' + m[0] + '" placeholder="Monday form link"></label>'; }).join('') + '<button class="t-btn pri">Save forms</button></form></details>' : '');
+      $('[data-ref]').addEventListener('change', function (e) { if (e.target.dataset.refmk !== undefined) { refMk = e.target.value; drawRef(); } });
+      var f = $('[data-form]');
+      if (f) f.onsubmit = function (e) {
+        e.preventDefault(); var up = {}, ch = [], bad = '';
+        A.MARKETS.forEach(function (m) { var v = f['f_' + m[0]].value.trim(), u = monday(v); if (v && !u) bad = bad || m[1]; if ((u || '') !== (forms[m[0]] || '')) ch.push(m[1]); up[m[0]] = u || null; });
+        if (bad) { toast('The ' + bad + ' link isn’t a Monday form link. Copy it from the form’s Share menu in Monday.', true); return; }
+        if (!ch.length) { toast('Nothing to change'); return; }
+        db.ref('settings/referralForms').set(up).then(function () { A.log('Set the referral form', ch.join(', ')); toast('Referral forms saved'); }, fail('The form links didn’t save.'));
+      };
+      drawRef();
+      db.ref('settings/referralForms').on('value', function (s) { var v = s.val() || {}; forms = {}; A.MARKETS.forEach(function (m) { forms[m[0]] = monday(v[m[0]]); if (f && document.activeElement !== f['f_' + m[0]]) f['f_' + m[0]].value = forms[m[0]].replace('/forms/embed/', '/forms/'); }); drawRef(); }, function (e) { console.error(e); });
     });
   }
 

@@ -367,7 +367,7 @@ function names(e){return crew(e).map(function(x){return x.name+(x.role?' ('+x.ro
 function onIt(e){var l=crew(e);if(!l.length&&!canEdit(e.market))return'';return '<aside class="amx-on"><h5>Event Staffing</h5>'+(l.length?l.map(function(x){return '<p><b>'+esc(x.name)+'</b>'+(x.role?' ('+esc(x.role)+')':'')+x.on.map(function(n){return '<small>'+shiftName(e,n)+'</small>';}).join('')+'</p>';}).join(''):'<p class="amx-muted">No one yet</p>')+'</aside>';}
 function info(e){return '<div class="amx-info">'+(e.location?'<p>📍 '+esc(e.location)+'</p>':'')+(e.notes?'<p class="amx-notes">'+esc(e.notes)+'</p>':'<p class="amx-muted">No event details yet.</p>')+'</div>';}
 function linkRow(e,f,label,ph){var u=url(e[f]);return '<label class="amx-photo">'+label+'<span><input type="url" data-link="'+f+'" data-id="'+esc(e.id)+'" data-m="'+esc(e.market)+'" placeholder="'+ph+'" value="'+esc(u)+'">'+(u?'<a target="_blank" rel="noopener" href="'+esc(u)+'">Open ↗</a>':'')+'</span></label>';}
-function photoRow(e){var u=url(e.photos),mine=AMX.me&&(e.people||{})[AMX.me.pid];if(!canEdit(e.market)&&!mine)return '<div class="amx-photo">Post-event photos<span>'+(u?'<a target="_blank" rel="noopener" href="'+esc(u)+'">Open photos ↗</a>':'No photos yet.')+'</span></div>';return linkRow(e,'photos','Post-event photos','Paste OneDrive link to event photos…');}
+function photoRow(e){var u=url(e.photos);if(!canEdit(e.market))return '<div class="amx-photo">Post-event photos<span>'+(u?'<a target="_blank" rel="noopener" href="'+esc(u)+'">Open photos ↗</a>':'No photos yet.')+'</span></div>';return linkRow(e,'photos','Post-event photos','Paste OneDrive link to event photos…');}
 /* people who can edit the calendar add the toolkit; everyone else can open it */
 function toolRow(e){if(canEdit(e.market))return linkRow(e,'toolkit','Event toolkit','Paste OneDrive link to the toolkit…');var u=url(e.toolkit);return '<div class="amx-photo">Event toolkit<span>'+(u?'<a target="_blank" rel="noopener" href="'+esc(u)+'">Open toolkit ↗</a>':'No toolkit yet.')+'</span></div>';}
 function wirePhotos(root){root.addEventListener('change',function(ev){var t=ev.target,f=t.dataset&&t.dataset.link;if(!f)return;var v=t.value.trim(),n=f==='toolkit'?'Toolkit':'Photo';if(v&&!url(v)){toast('Paste a full link that starts with https://',true);return;}
@@ -427,7 +427,7 @@ function now(){var t=new Date();return {y:t.getFullYear(),m:t.getMonth()};}
 
 /* ---------- market calendar ---------- */
 function mountMarket(root,o){
-  css();var id=o.market,d=now(),edit=false,evs=[],pastOpen=false;only=[id,'all'];
+  css();var id=o.market,d=now(),edit=false,evs=[],pastOpen=false,linked=false;only=[id,'all'];
   root.classList.add('amx','light');
   root.innerHTML='<div class="amx-bar"><div data-nav></div><div class="amx-tools"><span data-ol></span><button class="amx-btn" data-edit></button></div></div><p class="amx-note" role="alert" hidden></p><div class="amx-groups" role="group" aria-label="Calendars to show" data-grp></div><div class="amx-top"><div data-cal></div><aside class="amx-rail"><h4>Next 7 days</h4><div class="amx-scroll" data-rail></div></aside></div><section class="amx-coming" data-coming></section>';
   var $=function(s){return root.querySelector(s);},pill=olPill($('[data-ol]'));wireGroups($('[data-grp]'));
@@ -443,6 +443,8 @@ function mountMarket(root,o){
       +(old.length?'<details'+(pastOpen?' open':'')+'><summary>Past events ('+old.length+')</summary>'+old.map(big).join('')+'</details>':'');
       var dt_=$('details');if(dt_)dt_.ontoggle=function(){pastOpen=this.open;};}
     pill();scroll();
+    /* a link like #event=lehigh|abc opens that event */
+    if(!linked&&/^#event=/.test(location.hash)){var q=decodeURIComponent(location.hash.slice(7)).split('|');if(S[q[0]]&&S[q[0]].ready){linked=true;var le=list(q[0]).filter(function(x){return x.id===q[1];})[0];if(le){var ld=dt(le.start);d.y=ld.getFullYear();d.m=ld.getMonth();setTimeout(function(){draw();openEvent(le,false);},0);}else toast('That event isn’t on the calendar anymore.',true);}}
   }
   /* scrolling hands over from the small side list to the large cards */
   var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;

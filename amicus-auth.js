@@ -191,9 +191,14 @@ window.AMX = (function () {
   })();
 
   /* ---------- page furniture ---------- */
+  /* calendar events and assigned tasks, on market pages and weekly checklists */
+  function assigned() {
+    var m = marketOf(page), p = page.toLowerCase(), week = /-20\d\d-\d\d-\d\d/.test(p); if (!m || !A.can('seeweek', m) || /^mck|-calendar|archive/.test(p) || (!week && p !== m + '.html') || document.getElementById('amxAssign')) return;
+    var s = document.createElement('script'); s.id = 'amxAssign'; s.src = 'amicus-assign.js'; s.onload = function () { if (week) AmicusAssign.hookWeek(m); else AmicusAssign.mountWeek(m); }; document.head.appendChild(s);
+  }
   /* a Home link beside "Back to <market>", for everyone who can open the hub */
   function homeLink() {
-    var b = document.querySelector('a.back'); if (!b || document.getElementById('amxHome') || !anyWeek() || (b.getAttribute('href') || '').split('#')[0] === HUB) return;
+    var b = document.querySelector('a.back'); if (!b) return; if ((b.getAttribute('href') || '').split('#')[0] === HUB) { b.textContent = '← Home'; return; } if (document.getElementById('amxHome') || !anyWeek()) return;
     var h = document.createElement('a'); h.id = 'amxHome'; h.className = b.className; h.href = HUB; h.textContent = 'Home'; h.style.marginLeft = '22px'; b.after(h);
   }
   function tidyLinks(root) {
@@ -216,7 +221,7 @@ window.AMX = (function () {
   }
   function open_() {
     html.classList.remove('amx-locked'); var w = document.getElementById('amxLock'); if (w) w.remove();
-    body(function () { tidyLinks(); homeLink(); chip(); if (!A.admin() && window.unlockCourtney) window.unlockCourtney = function () { alert('Only Jake and Courtney can change this.'); }; });
+    body(function () { tidyLinks(); homeLink(); assigned(); chip(); if (!A.admin() && window.unlockCourtney) window.unlockCourtney = function () { alert('Only Jake and Courtney can change this.'); }; });
   }
 
   /* ---------- start: use what this device knows at once, then confirm it with the database ---------- */

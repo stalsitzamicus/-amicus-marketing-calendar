@@ -37,11 +37,16 @@ window.AMX = (function () {
     if (p === MY) return true;
     if (A.admin()) return true;
     if (A.me.role === 'none' || /^(jake|people|activity)/.test(p)) return false;
+    if (/^intern-tasks/.test(p)) return A.me.role !== 'intern';
     if (/^courtney/.test(p)) return A.can('seetasks', 'all') && A.can('seeweek', 'all');
     if (/^brooks/.test(p)) return A.can('seeweek', 'all');
     if (m) return /-calendar\.html$/.test(p) ? A.can('seecal', m) : A.can('seeweek', m);
     return anyWeek();
   }
+  /* the Intern tasks page: on for Jake, Courtney and Alex unless switched; master admins switch it per person on the page itself */
+  var SUP = {}; try { SUP = JSON.parse(ls('amicus_sup') || '{}') || {}; } catch (e) { }
+  A.sup = function (pid) { pid = pid || (A.me && A.me.pid); if (pid === 'jake') return true; return SUP[pid] === undefined ? pid === 'courtney' || pid === 'alex' : !!SUP[pid]; };
+  function supOn() { return !!A.me && A.me.role !== 'intern' && A.me.role !== 'none' && A.sup(); }
   function firstCal() { var m = MARKETS.filter(function (x) { return A.can('seecal', x[0]); })[0]; return m ? m[0] + '-calendar.html' : null; }
   function home() { if (!A.me || A.admin()) return HUB; if (A.me.role === 'intern' || A.me.role === 'none') return MY; return anyWeek() ? HUB : firstCal() || MY; }
   A.home = home;
@@ -53,12 +58,12 @@ window.AMX = (function () {
     ls('amicus_courtney_v1', a ? OLD.courtney : null);
     ls('amicus_brooks_v1', OLD.brooks);
   }
-  function clearDevice() { ['amicus_me', 'amicus_auth_v1', 'amicus_jake_v1', 'amicus_courtney_v1', 'amicus_brooks_v1', 'amicus_ol_on'].forEach(function (k) { ls(k, null); }); }
+  function clearDevice() { ['amicus_me', 'amicus_auth_v1', 'amicus_jake_v1', 'amicus_courtney_v1', 'amicus_brooks_v1', 'amicus_ol_on', 'amicus_sup'].forEach(function (k) { ls(k, null); }); }
 
   /* ---------- screens ---------- */
   var st = document.createElement('style');
   st.textContent = 'html.amx-locked body>*:not(#amxLock){display:none!important}html.amx-locked,html.amx-locked body{background:#0f0f0f!important}#amxLock{position:fixed;inset:0;z-index:99999;background:#0f0f0f;color:#fff;display:flex;align-items:center;justify-content:center;font:400 15px/1.5 "DM Sans",sans-serif}#amxLock .card{width:min(400px,92vw);text-align:center;padding:38px 30px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#161616;box-sizing:border-box}#amxLock h1{font:900 30px "Playfair Display",serif;margin:0 0 18px;color:#fff}#amxLock p{color:rgba(255,255,255,.68);margin:0 0 16px}#amxLock label{display:block;text-align:left;font-size:13px;font-weight:600;color:rgba(255,255,255,.75);margin-bottom:12px}#amxLock input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:13px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#0f0f0f;color:#fff;font:400 16px "DM Sans",sans-serif}#amxLock button{width:100%;margin-top:8px;padding:13px;border:0;border-radius:10px;background:#fff;color:#0f0f0f;font:600 15px "DM Sans",sans-serif;cursor:pointer}#amxLock button.link{background:none;color:#ffcc80;padding:10px;text-decoration:underline;font-size:14px}#amxLock .err{color:#ff8a80;min-height:20px;margin:10px 0 0}#amxLock :focus-visible{outline:2px solid #ffcc80;outline-offset:2px}' +
-    '#amxMe{position:fixed;left:14px;bottom:14px;z-index:9997;font:600 13px/1.2 "DM Sans",sans-serif}#amxMe>button{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 7px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:#1b1b1b;color:#fff;font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}#amxMe>button i{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#ffcc80;color:#241600;font-style:normal;font-weight:700}#amxMe nav{position:absolute;left:0;bottom:48px;min-width:190px;padding:6px;border-radius:12px;background:#1b1b1b;border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 34px rgba(0,0,0,.5)}#amxMe nav[hidden]{display:none}#amxMe nav a,#amxMe nav button{display:block;width:100%;box-sizing:border-box;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:none;color:#fff;font:inherit;text-decoration:none;cursor:pointer}#amxMe nav a:hover,#amxMe nav button:hover{background:#2b2b2b}#amxMe :focus-visible{outline:2px solid #ffcc80}#amicusLogout{display:none!important}.amx-no{display:none!important}@media print{#amxMe{display:none}}';
+    '#amxMe{position:fixed;left:14px;bottom:14px;z-index:9997;font:600 13px/1.2 "DM Sans",sans-serif}#amxMe>button{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 7px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:#1b1b1b;color:#fff;font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}#amxMe>button i{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#ffcc80;color:#241600;font-style:normal;font-weight:700}#amxMe nav{position:absolute;left:0;bottom:48px;min-width:190px;padding:6px;border-radius:12px;background:#1b1b1b;border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 34px rgba(0,0,0,.5)}#amxMe nav[hidden],#amxMe nav a[hidden]{display:none}#amxMe nav a,#amxMe nav button{display:block;width:100%;box-sizing:border-box;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:none;color:#fff;font:inherit;text-decoration:none;cursor:pointer}#amxMe nav a:hover,#amxMe nav button:hover{background:#2b2b2b}#amxMe :focus-visible{outline:2px solid #ffcc80}#amicusLogout{display:none!important}.amx-no{display:none!important}@media print{#amxMe{display:none}}';
   document.head.appendChild(st);
   function body(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
   function lock(inner) {
@@ -105,7 +110,7 @@ window.AMX = (function () {
     var u = {}; if (first) u['access/people/' + pid + '/newpw'] = null;
     if (pid !== 'jake') u['portfolios/jake-passwords/' + pid] = { pw: pw, own: true, fresh: false, at: firebase.database.ServerValue.TIMESTAMP };
     if (!Object.keys(u).length) return Promise.resolve();
-    return db.ref().update(u).catch(function (e) { console.error('Password copy', e); if (first) return db.ref('access/people/' + pid + '/newpw').remove(); });
+    return db.ref().update(u).then(function () { return pid !== 'jake'; }, function (e) { console.error('Password copy', e); if (first) return db.ref('access/people/' + pid + '/newpw').remove(); });
   }
   function passwordScreen(first, done) {
     screen(passwordForm(first), function (w) {
@@ -218,13 +223,13 @@ window.AMX = (function () {
   function chip() {
     if (document.getElementById('amxMe')) return;
     var d = document.createElement('div'); d.id = 'amxMe';
-    d.innerHTML = '<nav hidden>' + (anyWeek() && page !== HUB ? '<a href="' + HUB + '">Hub</a>' : '') + '<a href="' + MY + '">My work</a>' + (!anyWeek() && firstCal() && page !== firstCal() ? '<a href="' + firstCal() + '">Calendar</a>' : '') + (A.admin() ? '<a href="people.html">People and access</a><a href="activity.html">Activity</a>' : '') + '<button type="button" data-pw>Change password</button><button type="button" data-out>Sign out</button></nav><button type="button" aria-expanded="false"><i>' + esc(A.me.name.charAt(0).toUpperCase()) + '</i>' + esc(A.me.name) + '</button>';
+    d.innerHTML = '<nav hidden>' + (anyWeek() && page !== HUB ? '<a href="' + HUB + '">Hub</a>' : '') + '<a href="' + MY + '">My work</a><a href="intern-tasks.html" data-sup' + (supOn() ? '' : ' hidden') + '>Intern tasks</a>' + (!anyWeek() && firstCal() && page !== firstCal() ? '<a href="' + firstCal() + '">Calendar</a>' : '') + (A.admin() ? '<a href="people.html">People and access</a><a href="activity.html">Activity</a>' : '') + '<button type="button" data-pw>Change password</button><button type="button" data-out>Sign out</button></nav><button type="button" aria-expanded="false"><i>' + esc(A.me.name.charAt(0).toUpperCase()) + '</i>' + esc(A.me.name) + '</button>';
     document.body.appendChild(d);
     var n = d.querySelector('nav'), b = d.lastChild;
     b.onclick = function (e) { e.stopPropagation(); n.hidden = !n.hidden; b.setAttribute('aria-expanded', !n.hidden); };
     document.addEventListener('click', function (e) { if (!n.hidden && !n.contains(e.target)) { n.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
     d.querySelector('[data-out]').onclick = A.signOut;
-    d.querySelector('[data-pw]').onclick = function () { n.hidden = true; passwordScreen(false, function (pw) { A.log('Changed their password', ''); return keep(A.me.pid, pw).then(function () { open_(); alert('Password changed.'); }); }); };
+    d.querySelector('[data-pw]').onclick = function () { n.hidden = true; passwordScreen(false, function (pw) { return keep(A.me.pid, pw).then(function (kept) { A.log(kept ? 'Picked a new password' : 'Changed their password', ''); open_(); alert('Password changed.'); }); }); };
   }
   function open_() {
     html.classList.remove('amx-locked'); var w = document.getElementById('amxLock'); if (w) w.remove();
@@ -245,7 +250,9 @@ window.AMX = (function () {
       if (sorted(me) !== sorted(A.me)) { ls('amicus_me', JSON.stringify(me)); A.me = me; applyOldKeys(); if (allowed(page)) location.reload(); else location.replace(home()); return; }
       if (p.newpw) { passwordScreen(true, function (pw) { return keep(pid, pw, true); }); return; }
       open_(); readyOk(me);
-      if (!A.listening) { A.listening = true; db.ref('access/people').on('value', function (s) { A.people = s.val() || {}; A.fns.forEach(function (f) { f(); }); }, function () { }); }
+      if (!A.listening) { A.listening = true;
+        if (me.role === 'intern' || me.role === 'none') A.supLoaded = true; else db.ref('settings/supDash').on('value', function (s) { SUP = s.val() || {}; A.supLoaded = true; ls('amicus_sup', JSON.stringify(SUP)); var a = document.querySelector('#amxMe [data-sup]'); if (a) a.hidden = !supOn(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); A.supLoaded = true; A.fns.forEach(function (f) { f(); }); });
+        db.ref('access/people').on('value', function (s) { A.people = s.val() || {}; A.fns.forEach(function (f) { f(); }); }, function () { }); }
     }, function () { noAccess(A.me && A.me.name); });
   }
   A.fns = []; A.onPeople = function (f) { A.fns.push(f); if (Object.keys(A.people).length) f(); };

@@ -99,7 +99,14 @@ window.AMX = (function () {
     });
   }
   /* used at first sign-in when asked for, and any time from the name menu */
-  function passwordForm(first) { return (first ? '<p>Welcome, ' + esc(A.me ? A.me.name : '') + '. Choose your own password to finish.</p>' : '<p>Choose a new password.</p>') + '<form><label>' + (first ? 'Password you were given' : 'Current password') + '<input type="password" name="old" autocomplete="current-password" required></label><label>New password<input type="password" name="a" autocomplete="new-password" minlength="8" required></label><label>New password again<input type="password" name="b" autocomplete="new-password" required></label><button>Save password</button><p class="err" role="alert"></p></form><button type="button" class="link">' + (first ? 'Sign out' : 'Cancel') + '</button>'; }
+  function passwordForm(first) { return (first ? '<p>Welcome, ' + esc(A.me ? A.me.name : '') + '. Choose your own password to finish.</p>' : '<p>Choose a new password.</p>') + (A.me && A.me.pid === 'jake' ? '' : '<p class="seen"><b>' + (A.me && A.me.pid === 'courtney' ? 'Jake' : 'Jake and Courtney') + ' can see the password you pick here.</b> Don’t use one you use anywhere else.</p>') + '<form><label>' + (first ? 'Password you were given' : 'Current password') + '<input type="password" name="old" autocomplete="current-password" required></label><label>New password<input type="password" name="a" autocomplete="new-password" minlength="8" required></label><label>New password again<input type="password" name="b" autocomplete="new-password" required></label><button>Save password</button><p class="err" role="alert"></p></form><button type="button" class="link">' + (first ? 'Sign out' : 'Cancel') + '</button>'; }
+  /* keep a copy of a password someone picked, where only master admins can read it (the screen says so). Never Jake's own. */
+  function keep(pid, pw, first) {
+    var u = {}; if (first) u['access/people/' + pid + '/newpw'] = null;
+    if (pid !== 'jake') u['portfolios/jake-passwords/' + pid] = { pw: pw, own: true, fresh: false, at: firebase.database.ServerValue.TIMESTAMP };
+    if (!Object.keys(u).length) return Promise.resolve();
+    return db.ref().update(u).catch(function (e) { console.error('Password copy', e); if (first) return db.ref('access/people/' + pid + '/newpw').remove(); });
+  }
   function passwordScreen(first, done) {
     screen(passwordForm(first), function (w) {
       var f = w.querySelector('form'), er = w.querySelector('.err');
@@ -107,7 +114,7 @@ window.AMX = (function () {
       f.onsubmit = function (e) { e.preventDefault(); er.textContent = '';
         if (f.a.value.length < 8) { er.textContent = 'Use at least 8 characters.'; return; } if (f.a.value !== f.b.value) { er.textContent = 'The two new passwords don’t match.'; return; } if (f.a.value === f.old.value) { er.textContent = 'Pick one that’s different from the current password.'; return; }
         var u = auth.currentUser, b = f.querySelector('button'); b.disabled = true;
-        u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, f.old.value)).then(function () { return u.updatePassword(f.a.value); }).then(done, function (x) { b.disabled = false; er.textContent = WHY[x.code] || 'The current password isn’t right.'; }); };
+        u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, f.old.value)).then(function () { return u.updatePassword(f.a.value); }).then(function () { return done(f.a.value); }).then(null, function (x) { b.disabled = false; er.textContent = WHY[x.code] || 'The current password isn’t right.'; }); };
     });
   }
   function noAccess(name) {
@@ -217,7 +224,7 @@ window.AMX = (function () {
     b.onclick = function (e) { e.stopPropagation(); n.hidden = !n.hidden; b.setAttribute('aria-expanded', !n.hidden); };
     document.addEventListener('click', function (e) { if (!n.hidden && !n.contains(e.target)) { n.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
     d.querySelector('[data-out]').onclick = A.signOut;
-    d.querySelector('[data-pw]').onclick = function () { n.hidden = true; passwordScreen(false, function () { A.log('Changed their password', ''); open_(); alert('Password changed.'); }); };
+    d.querySelector('[data-pw]').onclick = function () { n.hidden = true; passwordScreen(false, function (pw) { A.log('Changed their password', ''); return keep(A.me.pid, pw).then(function () { open_(); alert('Password changed.'); }); }); };
   }
   function open_() {
     html.classList.remove('amx-locked'); var w = document.getElementById('amxLock'); if (w) w.remove();
@@ -236,7 +243,7 @@ window.AMX = (function () {
       var p = sn.val(); if (!p) { noAccess(A.me && A.me.name); return; }
       var me = norm(pid, p, email);
       if (sorted(me) !== sorted(A.me)) { ls('amicus_me', JSON.stringify(me)); A.me = me; applyOldKeys(); if (allowed(page)) location.reload(); else location.replace(home()); return; }
-      if (p.newpw) { passwordScreen(true, function () { return db.ref('access/people/' + pid + '/newpw').remove(); }); return; }
+      if (p.newpw) { passwordScreen(true, function (pw) { return keep(pid, pw, true); }); return; }
       open_(); readyOk(me);
       if (!A.listening) { A.listening = true; db.ref('access/people').on('value', function (s) { A.people = s.val() || {}; A.fns.forEach(function (f) { f(); }); }, function () { }); }
     }, function () { noAccess(A.me && A.me.name); });

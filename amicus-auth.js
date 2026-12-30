@@ -36,10 +36,10 @@ window.AMX = (function () {
     var m = marketOf(p); p = p.toLowerCase();
     if (p === MY) return true;
     if (A.admin()) return true;
-    if (A.me.role === 'none' || /^(jake|people|activity)/.test(p)) return false;
+    if (A.me.role === 'none' || /^(jake|people|activity|brooks)/.test(p)) return false;
+    if (/^hours/.test(p)) return !!A.hours();
     if (/^intern-tasks/.test(p)) return A.me.role !== 'intern';
     if (/^courtney/.test(p)) return A.can('seetasks', 'all') && A.can('seeweek', 'all');
-    if (/^brooks/.test(p)) return A.can('seeweek', 'all');
     if (m) return /-calendar\.html$/.test(p) ? A.can('seecal', m) : A.can('seeweek', m);
     return anyWeek();
   }
@@ -47,6 +47,9 @@ window.AMX = (function () {
   var SUP = {}; try { SUP = JSON.parse(ls('amicus_sup') || '{}') || {}; } catch (e) { }
   A.sup = function (pid) { pid = pid || (A.me && A.me.pid); if (pid === 'jake') return true; return SUP[pid] === undefined ? pid === 'courtney' || pid === 'alex' : !!SUP[pid]; };
   function supOn() { return !!A.me && A.me.role !== 'intern' && A.me.role !== 'none' && A.sup(); }
+  /* whose hours someone sees: 'all', one market, or '' for nobody's. The database rules hold the same starting list */
+  var HRS = {}; try { HRS = JSON.parse(ls('amicus_hrs') || '{}') || {}; } catch (e) { }
+  A.hours = function (pid) { pid = pid || (A.me && A.me.pid); var p = A.people[pid] || (A.me && A.me.pid === pid ? A.me : {}); if (p.role === 'admin') return 'all'; if (p.role === 'intern' || p.role === 'none') return ''; var v = HRS[pid] || { david: 'all', alex: 'lehigh', vinny: 'binghamton', wolf: 'binghamton' }[pid]; return v && v !== 'none' ? v : ''; };
   function firstCal() { var m = MARKETS.filter(function (x) { return A.can('seecal', x[0]); })[0]; return m ? m[0] + '-calendar.html' : null; }
   function home() { if (!A.me || A.admin()) return HUB; if (A.me.role === 'intern' || A.me.role === 'none') return MY; return anyWeek() ? HUB : firstCal() || MY; }
   A.home = home;
@@ -58,7 +61,7 @@ window.AMX = (function () {
     ls('amicus_courtney_v1', a ? OLD.courtney : null);
     ls('amicus_brooks_v1', OLD.brooks);
   }
-  function clearDevice() { ['amicus_me', 'amicus_auth_v1', 'amicus_jake_v1', 'amicus_courtney_v1', 'amicus_brooks_v1', 'amicus_ol_on', 'amicus_sup'].forEach(function (k) { ls(k, null); }); }
+  function clearDevice() { ['amicus_me', 'amicus_auth_v1', 'amicus_jake_v1', 'amicus_courtney_v1', 'amicus_brooks_v1', 'amicus_ol_on', 'amicus_sup', 'amicus_hrs'].forEach(function (k) { ls(k, null); }); }
 
   /* ---------- screens ---------- */
   var st = document.createElement('style');
@@ -223,7 +226,7 @@ window.AMX = (function () {
   function chip() {
     if (document.getElementById('amxMe')) return;
     var d = document.createElement('div'); d.id = 'amxMe';
-    d.innerHTML = '<nav hidden>' + (anyWeek() && page !== HUB ? '<a href="' + HUB + '">Hub</a>' : '') + '<a href="' + MY + '">My work</a><a href="intern-tasks.html" data-sup' + (supOn() ? '' : ' hidden') + '>Intern tasks</a>' + (!anyWeek() && firstCal() && page !== firstCal() ? '<a href="' + firstCal() + '">Calendar</a>' : '') + (A.admin() ? '<a href="people.html">People and access</a><a href="activity.html">Activity</a>' : '') + '<button type="button" data-pw>Change password</button><button type="button" data-out>Sign out</button></nav><button type="button" aria-expanded="false"><i>' + esc(A.me.name.charAt(0).toUpperCase()) + '</i>' + esc(A.me.name) + '</button>';
+    d.innerHTML = '<nav hidden>' + (anyWeek() && page !== HUB ? '<a href="' + HUB + '">Hub</a>' : '') + '<a href="' + MY + '">My work</a><a href="intern-tasks.html" data-sup' + (supOn() ? '' : ' hidden') + '>Intern tasks</a>' + (!anyWeek() && firstCal() && page !== firstCal() ? '<a href="' + firstCal() + '">Calendar</a>' : '') + '<a href="hours.html" data-hrs' + (A.hours() ? '' : ' hidden') + '>Intern hours</a>' + (A.admin() ? '<a href="people.html">People and access</a><a href="activity.html">Activity</a>' : '') + '<button type="button" data-pw>Change password</button><button type="button" data-out>Sign out</button></nav><button type="button" aria-expanded="false"><i>' + esc(A.me.name.charAt(0).toUpperCase()) + '</i>' + esc(A.me.name) + '</button>';
     document.body.appendChild(d);
     var n = d.querySelector('nav'), b = d.lastChild;
     b.onclick = function (e) { e.stopPropagation(); n.hidden = !n.hidden; b.setAttribute('aria-expanded', !n.hidden); };
@@ -251,7 +254,7 @@ window.AMX = (function () {
       if (p.newpw) { passwordScreen(true, function (pw) { return keep(pid, pw, true); }); return; }
       open_(); readyOk(me);
       if (!A.listening) { A.listening = true;
-        if (me.role === 'intern' || me.role === 'none') A.supLoaded = true; else db.ref('settings/supDash').on('value', function (s) { SUP = s.val() || {}; A.supLoaded = true; ls('amicus_sup', JSON.stringify(SUP)); var a = document.querySelector('#amxMe [data-sup]'); if (a) a.hidden = !supOn(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); A.supLoaded = true; A.fns.forEach(function (f) { f(); }); });
+        if (me.role === 'intern' || me.role === 'none') A.supLoaded = true; else { db.ref('settings/hoursSee').on('value', function (s) { HRS = s.val() || {}; ls('amicus_hrs', JSON.stringify(HRS)); var a = document.querySelector('#amxMe [data-hrs]'); if (a) a.hidden = !A.hours(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); }); db.ref('settings/supDash').on('value', function (s) { SUP = s.val() || {}; A.supLoaded = true; ls('amicus_sup', JSON.stringify(SUP)); var a = document.querySelector('#amxMe [data-sup]'); if (a) a.hidden = !supOn(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); A.supLoaded = true; A.fns.forEach(function (f) { f(); }); }); }
         db.ref('access/people').on('value', function (s) { A.people = s.val() || {}; A.fns.forEach(function (f) { f(); }); }, function () { }); }
     }, function () { noAccess(A.me && A.me.name); });
   }

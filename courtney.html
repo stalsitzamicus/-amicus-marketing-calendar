@@ -64,22 +64,20 @@
 <body>
 <div class="top"><div class="inner">
   <a class="back" href="amicus-marketing-hub.html">← Back to Hub</a>
-  <h1>Courtney — Media Command</h1>
-  <div class="sub" id="cSub">2-week posting plan · all markets</div>
-  <span class="demo-flag">Live · all markets</span>
+  <h1>Courtney</h1>
+  <div class="sub" id="cSub">Social content for every market</div>
+  
 </div></div>
-<div class="wrap"><div id="app"><div class="loading">🔄 Connecting…</div></div></div>
+<div class="wrap"><div id="ckSum"></div><div id="need" class="ad"></div><div id="app"><div class="loading">🔄 Connecting…</div></div></div>
 
 <script src="amicus-weeks.js"></script>
+<script src="amicus-clock.js"></script>
+<script src="amicus-admin.js"></script>
 <script>
-const DEMO_TODAY=new Date().toISOString().slice(0,10);
+const DEMO_TODAY=AMICUS.today();
 const WINDOW_DAYS=14;
-const MARKETS=[
-  {base:"lehigh", name:"Lehigh", color:"#7a4a12"},
-  {base:"binghamton", name:"Binghamton", color:"#2E7D32"},
-  {base:"troy", name:"Troy", color:"#B71C1C"},
-  {base:"savannah", name:"Savannah", color:"#a97e12"}
-];
+const MARKETS=AMICUS.ACTIVE.map(m=>({base:m.base,name:m.name,color:m.accent}));
+let only=""; AmicusClock.summary(document.getElementById("ckSum"));
 const SEEDS = {}; // media seeds now live in amicus-weeks.js (per week)
 
 let mediaByMarket={}, refs={}, started=false;
@@ -91,7 +89,7 @@ function fmt(iso){var d=new Date(iso+'T12:00:00');var wd=['Sun','Mon','Tue','Wed
 function isOverdue(it){ return !it.posted && it.date < DEMO_TODAY; }
 
 const WEEK=AMICUS.currentWeek(); // auto-rolls every Wednesday
-try{document.getElementById("cSub").textContent="2-week posting plan · "+AMICUS.range(DEMO_TODAY,AMICUS.addDays(DEMO_TODAY,13))+" · all markets";}catch(e){}
+
 const SEED_VERSION=3;
 function initFirebase(){
   firebase.initializeApp({
@@ -164,7 +162,8 @@ function cTable(items){
 
 function render(){
   const app=document.getElementById('app'); if(!app)return;
-  const items=allItems();
+  AmicusAdmin.content(document.getElementById('need'),mediaByMarket,only,v=>{only=v;render();});
+  const items=allItems().filter(it=>!only||it._mk===only);
   const wStart=DEMO_TODAY, wEnd=addDays(DEMO_TODAY,WINDOW_DAYS-1);
   const inWin=items.filter(it=>it.date>=wStart && it.date<=wEnd);
   const posted=inWin.filter(it=>it.posted).length;

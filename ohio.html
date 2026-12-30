@@ -65,6 +65,35 @@
 <script src="amicus-calendar.js"></script>
 <script>AmicusCalendar.mountMini(document.getElementById('miniCal'),{market:'ohio',href:'ohio-calendar.html'});AmicusCalendar.mountUpcoming(document.getElementById('upNext'),{market:'ohio',href:'ohio-calendar.html',theme:'dark'});</script>
 <div class="section-label">Weekly Checklists</div>
-<p style="max-width:960px;margin:0 auto;padding:20px 32px 80px;color:#a39c93">No checklists for Ohio yet.</p>
+<div class="weeks" id="curGrid"></div>
+
+<div class="archive-wrap">
+  <button class="archive-toggle" onclick="toggleGrid('futureGrid',this)"><span id="futLbl">🔮 Future</span><span class="arch-caret">▸</span></button>
+  <div class="weeks archive-grid" id="futureGrid"></div>
+  <div style="height:14px"></div>
+  <button class="archive-toggle" onclick="toggleGrid('archiveGrid',this)"><span id="archLbl">📦 Archive</span><span class="arch-caret">▸</span></button>
+  <div class="weeks archive-grid" id="archiveGrid"></div>
+</div>
+
+<script>
+/* Week cards auto-roll every Wednesday: current week up top, upcoming weeks under Future, past under Archive. */
+var WEEK_LIST=[{"start": "2026-12-30", "from": "2026-12-29", "title": "Dec 29 &ndash; Jan 5, 2027", "href": "ohio-2026-12-30.html"}, {"start": "2027-01-06", "href": "ohio-2027-01-06.html", "title": "Jan 6 &ndash; 12, 2027"}];
+(function(){
+  function pad(n){return (n<10?'0':'')+n;}
+  var d=new Date(), now=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); var back=(d.getDay()-3+7)%7; d.setDate(d.getDate()-back);
+  var thisWk=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  var past=WEEK_LIST.filter(function(w){return w.start<=thisWk||(w.from&&w.from<=now);}) /* from: a week that opens a day early */;
+  var cur=past.length?past[past.length-1]:WEEK_LIST[0];
+  function card(w,kicker){return '<a class="week-card" href="'+w.href+'"><div class="week-kicker">'+kicker+'</div><div class="week-title">'+w.title+'</div><div class="week-pill">&rarr; Open Checklist</div></a>';}
+  var fut=WEEK_LIST.filter(function(w){return w.start>cur.start;});
+  var arch=WEEK_LIST.filter(function(w){return w.start<cur.start;}).reverse();
+  document.getElementById('curGrid').innerHTML=card(cur,'Current Week');
+  document.getElementById('futureGrid').innerHTML=fut.map(function(w){return card(w,'Upcoming Week');}).join('')||'<div style="opacity:.5;font-size:13px;">No upcoming weeks planned yet.</div>';
+  document.getElementById('archiveGrid').innerHTML=arch.map(function(w){return card(w,'Previous Week');}).join('');
+  document.getElementById('futLbl').textContent='🔮 Future · '+fut.length+' upcoming week'+(fut.length===1?'':'s');
+  document.getElementById('archLbl').textContent='📦 Archive · '+arch.length+' earlier week'+(arch.length===1?'':'s');
+})();
+function toggleGrid(id,btn){var g=document.getElementById(id);var c=btn.querySelector('.arch-caret');var open=g.style.display==='grid';g.style.display=open?'none':'grid';c.textContent=open?'▸':'▾';}
+</script>
 </body>
 </html>

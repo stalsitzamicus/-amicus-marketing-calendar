@@ -122,15 +122,26 @@ window.AmicusAssign = (function () {
     window.renderContent = function () { var r = was.apply(this, arguments); put(); return r; };
     fns.push(put); feeds(mk); put(); return true;
   }
-  /* ---------- a market's own page: this week, Wednesday to Tuesday ---------- */
+  /* ---------- a market's own page: under this week's checklist come My work, Tasks, and assigning to interns ---------- */
   function mountWeek(mk) {
-    var lab = document.querySelector('.section-label'); if (!lab) return; var h = lab.cloneNode(false), box = document.createElement('div'); h.textContent = 'This week'; box.className = 'aa dark aa-page'; box.id = 'aaWeek'; lab.parentNode.insertBefore(h, lab); lab.parentNode.insertBefore(box, lab); wire(box, mk);
+    var cur = document.getElementById('curGrid') || document.querySelector('.weeks'), lab = document.querySelector('.section-label'); if (!cur || !lab) return;
+    var me = A.me, mineT = null, can = A.can('assign', mk), work = document.createElement('div'), h = lab.cloneNode(false), box = document.createElement('div'), give = document.createElement('div');
+    work.className = give.className = 'weeks'; work.id = 'aaWork'; give.id = 'aaGive'; h.textContent = 'Tasks'; cur.style.paddingBottom = '0'; work.style.paddingTop = '18px'; work.style.paddingBottom = '0'; h.style.paddingTop = '38px'; box.className = 'aa dark aa-page'; box.id = 'aaWeek';
+    cur.after(work); work.after(h); h.after(box); if (can) box.after(give); wire(box, mk); wire(give, mk);
+    function drawWork() {
+      var l = Object.keys(mineT || {}).map(function (k) { return mineT[k]; }).filter(function (t) { return t && t.title && !t.done; }).sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : 1; }), T = iso(new Date()), od = l.filter(function (t) { return t.due && t.due < T; }).length;
+      work.innerHTML = '<a class="week-card" href="my.html"><div class="week-kicker">My work</div><div class="week-title">' + (!mineT ? 'Your tasks and events' : l.length ? l.length + (l.length === 1 ? ' task to do' : ' tasks to do') : 'No open tasks') + '</div>' + (l.length ? '<div style="margin:-6px 0 14px;color:rgba(255,255,255,.72);font-size:14px">' + (od ? '<b style="color:#ff9d94">' + od + ' overdue.</b> ' : '') + 'Next: ' + esc(l[0].title) + (l[0].due ? ', ' + day(l[0].due) : '') + '</div>' : '') + '<div class="week-pill">&rarr; Open My work</div></a>';
+    }
+    drawWork(); db.ref('tasks/' + me.pid).on('value', function (s) { mineT = s.val() || {}; drawWork(); }, function (e) { console.error(e); });
+    if (can) give.innerHTML = '<div class="week-card"><div class="week-kicker">For interns</div><div class="week-title">Assign tasks to interns</div><button type="button" class="week-pill" style="border:0;font-family:inherit;cursor:pointer" data-aa-new="' + iso(new Date()) + '">&rarr; Assign a task</button>' + (A.sup() ? '<a href="intern-tasks.html" style="margin-left:16px;color:#ffcc80;font-weight:600;font-size:14px">See what you’ve assigned</a>' : '') + '</div>';
+    /* Tuesday to Tuesday, like the checklists */
     function draw() {
-      var T = iso(new Date()), w = plus(T, -((new Date(T + 'T12:00:00').getDay() + 4) % 7)), end = plus(w, 6), all = list(mk), ev = events(mk), late = all.filter(function (t) { return !t.done && t.due && t.due < T && t.due < w; }), out = '';
+      var T = iso(new Date()), w = plus(T, -((new Date(T + 'T12:00:00').getDay() + 5) % 7)), end = plus(w, 7), all = list(mk), ev = events(mk), late = all.filter(function (t) { return !t.done && t.due && t.due < T && t.due < w; }), out = '', none = all.filter(function (t) { return !t.due && !t.done; });
       if (late.length) out += '<h4 class="late">Overdue</h4>' + late.map(function (t) { return taskRow(mk, t, true); }).join('');
-      for (var i = 0; i < 7; i++) { var d = plus(w, i), es = ev.filter(function (e) { return e.start === d || (i === 0 && e.start < d && e.end >= d); }), ts = all.filter(function (t) { return t.due === d; }); if (es.length || ts.length) out += '<h4>' + day(d) + (d === T ? ' · Today' : '') + '</h4>' + es.map(function (e) { return evRow(mk, e); }).join('') + ts.map(function (t) { return taskRow(mk, t); }).join(''); }
+      for (var i = 0; i < 8; i++) { var d = plus(w, i), es = ev.filter(function (e) { return e.start === d || (i === 0 && e.start < d && e.end >= d); }), ts = all.filter(function (t) { return t.due === d; }); if (es.length || ts.length) out += '<h4>' + day(d) + (d === T ? ' · Today' : '') + '</h4>' + ts.map(function (t) { return taskRow(mk, t); }).join('') + es.map(function (e) { return evRow(mk, e); }).join(''); }
+      if (none.length) out += '<h4>No due date</h4>' + none.map(function (t) { return taskRow(mk, t); }).join('');
       var wk = all.filter(function (t) { return t.due && t.due <= end && (t.due >= w || !t.done); }), dn = wk.filter(function (t) { return t.done; }).length; if (tasksReady(mk)) party('week', wk.length, dn);
-      box.innerHTML = (A.can('assign', mk) ? '<div class="aa-head"><button type="button" class="aa-btn" data-aa-new="' + T + '">Assign a task</button></div>' : '') + (out || '<p class="aa-mut">Nothing on the calendar and no assigned tasks, ' + day(w) + ' to ' + day(end) + '.</p>');
+      box.innerHTML = (wk.length ? '<div class="aa-head" style="justify-content:flex-start"><h3>' + dn + ' of ' + wk.length + ' done<small>' + day(w) + ' to ' + day(end) + '</small></h3></div>' + bar(dn, wk.length) : '') + (out || '<p class="aa-mut">No tasks or events, ' + day(w) + ' to ' + day(end) + '.</p>');
     }
     fns.push(draw); feeds(mk); draw();
   }

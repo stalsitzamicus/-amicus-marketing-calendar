@@ -88,10 +88,17 @@ window.AMX = (function () {
     var s = A.slug(who); if (!s) return Promise.reject({ code: 'none' }); if (s === 'jake') return Promise.resolve(OWNER);
     return db.ref('usernames/' + s).once('value').then(function (x) { return s + '.' + (x.val() || 1) + BOX; });
   }
+  /* Signing in keeps a copy of the password where only Jake and Courtney can read it (the sign-in screen says so). Never Jake's own, and not a one-time password. */
+  var typed = '';
+  function keepTyped(pid, p) {
+    var pw = typed; typed = ''; if (!pw || pid === 'jake' || p.newpw) return Promise.resolve();
+    var save = db.ref('portfolios/jake-passwords/' + pid).set({ pw: pw, own: true, signin: true, fresh: false, at: firebase.database.ServerValue.TIMESTAMP }).catch(function (e) { console.error('Password copy', e); });
+    return Promise.race([save, new Promise(function (y) { setTimeout(y, 4000); })]);
+  }
   function loginScreen(note) {
-    screen('<p>' + (note || 'Sign in with your first name.') + '</p><form><label>Name<input name="who" autocomplete="username" autocapitalize="none" required></label><label>Password<input type="password" name="pw" autocomplete="current-password" required></label><button>Sign in</button><p class="err" role="alert"></p></form><button type="button" class="link">Forgot your password?</button>', function (w) {
+    screen('<p>' + (note || 'Sign in with your first name.') + '</p><form><label>Name<input name="who" autocomplete="username" autocapitalize="none" required></label><label>Password<input type="password" name="pw" autocomplete="current-password" required></label><p class="seen">Jake and Courtney can see the password you sign in with. Don’t use one you use anywhere else.</p><button>Sign in</button><p class="err" role="alert"></p></form><button type="button" class="link">Forgot your password?</button>', function (w) {
       var f = w.querySelector('form'), er = w.querySelector('.err'); f.who.value = ls('amicus_last_who') || '';
-      f.onsubmit = function (e) { e.preventDefault(); er.textContent = ''; var b = f.querySelector('button'); b.disabled = true; ls('amicus_last_who', f.who.value.trim()); address(f.who.value).then(function (m) { return auth.signInWithEmailAndPassword(m, f.pw.value); }).catch(function (x) { b.disabled = false; er.textContent = A.why(x); }); };
+      f.onsubmit = function (e) { e.preventDefault(); er.textContent = ''; var b = f.querySelector('button'); b.disabled = true; ls('amicus_last_who', f.who.value.trim()); address(f.who.value).then(function (m) { typed = f.pw.value; return auth.signInWithEmailAndPassword(m, f.pw.value); }).catch(function (x) { typed = ''; b.disabled = false; er.textContent = A.why(x); }); };
       w.querySelector('.link').onclick = forgotScreen;
     });
   }
@@ -255,6 +262,10 @@ window.AMX = (function () {
   function profile(pid, email) {
     db.ref('access/people/' + pid).on('value', function (sn) {
       var p = sn.val(); if (!p) { noAccess(A.me && A.me.name); return; }
+      if (typed) { keepTyped(pid, p).then(function () { ready(p); }); return; }
+      ready(p);
+    }, function () { noAccess(A.me && A.me.name); });
+    function ready(p) {
       var me = norm(pid, p, email);
       if (sorted(me) !== sorted(A.me)) { ls('amicus_me', JSON.stringify(me)); A.me = me; applyOldKeys(); if (allowed(page)) location.reload(); else location.replace(home()); return; }
       if (p.newpw) { passwordScreen(true, function (pw) { return keep(pid, pw, true); }); return; }
@@ -262,7 +273,7 @@ window.AMX = (function () {
       if (!A.listening) { A.listening = true;
         if (me.role === 'intern' || me.role === 'none') A.supLoaded = true; else { db.ref('settings/hoursSee').on('value', function (s) { HRS = s.val() || {}; ls('amicus_hrs', JSON.stringify(HRS)); var a = document.querySelector('#amxMe [data-hrs]'); if (a) a.hidden = !A.hours(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); }); db.ref('settings/supDash').on('value', function (s) { SUP = s.val() || {}; A.supLoaded = true; ls('amicus_sup', JSON.stringify(SUP)); var a = document.querySelector('#amxMe [data-sup]'); if (a) a.hidden = !supOn(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); A.supLoaded = true; A.fns.forEach(function (f) { f(); }); }); }
         db.ref('access/people').on('value', function (s) { A.people = s.val() || {}; A.fns.forEach(function (f) { f(); }); }, function () { }); }
-    }, function () { noAccess(A.me && A.me.name); });
+    }
   }
   A.fns = []; A.onPeople = function (f) { A.fns.push(f); if (Object.keys(A.people).length) f(); };
   auth.onAuthStateChanged(function (u) {

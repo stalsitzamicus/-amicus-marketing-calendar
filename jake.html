@@ -39,13 +39,17 @@ details{margin-top:14px}summary{cursor:pointer;color:#b5aea5;margin-bottom:10px}
 .w-side .t-cal{display:block}.w-side .t-calbox{background:none;border:0;padding:0;margin-bottom:16px}.w-side .t-task{padding:10px 12px;flex-wrap:wrap}.w-side .t-cals{margin:14px 0 0;font-size:14px}.w-two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.w-refs{border-top:1px solid #2f2d2b;padding-top:28px}[data-team] .aa-box{margin-top:0}
 @media(max-width:900px){.w-grid,.w-two{grid-template-columns:minmax(0,1fr);gap:24px}.w-side{order:0}}@media(max-width:600px){.w-body{padding-left:0}}
 @media(max-width:900px){.w-main,.w-side{display:contents}.w-grid{gap:0}.w-grid h1{order:1}.w-sub{order:2}.w-main>[data-req]{order:2}.w-side>[data-clock]{order:3;margin-bottom:24px}.w-main>section{order:4}.w-card{order:5}}
+.t-fbox{border:1px solid #2f2d2b;border-radius:14px;overflow:hidden;background:#f6f7fb;margin-bottom:22px}.t-fbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;background:#1c1b1a}.t-fbox .t-form{height:1500px;border-radius:0;background:#f6f7fb}.t-fbox.full{position:fixed;inset:0;z-index:2147483000;margin:0;border:0;border-radius:0;display:flex;flex-direction:column}.t-fbox.full .t-form{flex:1;height:auto;min-height:0}@media(max-width:760px){.t-fbox .t-form{height:1680px}}
+.t-fbox.short:not(.full) .t-form{height:900px}@media(max-width:760px){.t-fbox.short:not(.full) .t-form{height:1000px}}
+[data-track]{margin-top:22px}#adMonth{margin-bottom:30px}#adTop:empty{display:none}
 </style>
 </head>
 <body>
-<main><a class="back" href="amicus-marketing-hub.html">← Back to Hub</a><h1>Jake</h1><div id="rq"></div><div id="ckSum"></div><div id="adApp" class="ad"><p class="sub">Loading every market…</p></div><div id="adMonth" class="ad"></div><div class="ad"><h2>Referrals</h2><p class="sub">Beds interns sent in, and beds that signed</p></div><div id="adRefs"></div><div class="ad"><h2>One market or intern at a time</h2><p class="sub">Pick one to see its details.</p></div><div id="jdApp"></div><div id="adNotes" class="ad"></div><p style="margin-top:36px"><a href="jake-archive-pre-2026-08-12.html">Open the workspace from before August 12</a></p></main>
+<main><a class="back" href="amicus-marketing-hub.html">← Back to Hub</a><h1>Jake</h1><div id="rq"></div><div id="ckSum"></div><div id="adTop" class="ad"></div><div id="adMonth" class="ad"></div><div id="adApp" class="ad"><p class="sub">Loading every market…</p></div><div class="ad"><h2>Referrals</h2><p class="sub">Beds interns sent in, and beds that signed</p></div><div id="adRefs"></div><div class="ad"><h2>One market or intern at a time</h2><p class="sub">Pick one to see its details.</p></div><div id="jdApp"></div><div id="adNotes" class="ad"></div><p style="margin-top:36px"><a href="jake-archive-pre-2026-08-12.html">Open the workspace from before August 12</a></p></main>
 <script src="amicus-weeks.js"></script>
 <script src="amicus-clock.js"></script>
 <script src="amicus-referrals.js"></script>
+<script src="amicus-assign.js"></script>
 <script src="amicus-admin.js"></script>
 <script>AmicusClock.requests(document.getElementById('rq'));AmicusClock.summary(document.getElementById('ckSum'));AmicusAdmin.monthly(document.getElementById('adMonth'));AmicusRefs.mount(document.getElementById('adRefs'));AmicusAdmin.jake(document.getElementById('adApp'));AmicusAdmin.notes(document.getElementById('adNotes'));</script>
 <script src="amicus-dash.js"></script>

@@ -171,7 +171,7 @@
 <script>
 (function(){
   var mp=document.getElementById('marketsPane'),cp=document.getElementById('calPane'),a=document.getElementById('tabMarkets'),b=document.getElementById('tabCal'),up=false;
-  function show(){var c=location.hash==='#calendar';mp.hidden=c;cp.hidden=!c;document.body.classList.toggle('on-cal',c);a.setAttribute('aria-selected',!c);b.setAttribute('aria-selected',c);if(c&&!up){up=true;AmicusCalendar.mountOwners(cp);}}
+  function show(){var c=/^#(calendar|event)/.test(location.hash);mp.hidden=c;cp.hidden=!c;document.body.classList.toggle('on-cal',c);a.setAttribute('aria-selected',!c);b.setAttribute('aria-selected',c);if(c&&!up){up=true;AmicusCalendar.mountOwners(cp);if(/=/.test(location.hash))setTimeout(function(){b.scrollIntoView({block:'start'});},60);}}
   a.onclick=function(){history.replaceState(null,'',location.pathname);show();};
   b.onclick=function(){location.hash='calendar';};
   window.addEventListener('hashchange',show);show();

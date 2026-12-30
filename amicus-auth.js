@@ -51,6 +51,10 @@ window.AMX = (function () {
   var HRS = {}; try { HRS = JSON.parse(ls('amicus_hrs') || '{}') || {}; } catch (e) { }
   A.hours = function (pid) { pid = pid || (A.me && A.me.pid); var p = A.people[pid] || (A.me && A.me.pid === pid ? A.me : {}); if (p.role === 'admin') return 'all'; if (p.role === 'intern' || p.role === 'none') return ''; var v = HRS[pid] || { david: 'all', alex: 'lehigh', vinny: 'binghamton', wolf: 'binghamton' }[pid]; return v && v !== 'none' ? v : ''; };
   function firstCal() { var m = MARKETS.filter(function (x) { return A.can('seecal', x[0]); })[0]; return m ? m[0] + '-calendar.html' : null; }
+  /* the big calendar on the home page, for everyone who can open it; people with only a calendar keep their market's own page */
+  A.calHref = function (mk, ev) { var big = A.me && allowed(HUB); return (big ? HUB : (mk && mk !== 'all' ? mk : 'lehigh') + '-calendar.html') + (ev ? '#event=' + encodeURIComponent(ev) : big ? '#calendar' + (mk ? '=' + mk : '') : ''); };
+  function toBig() { if (/^[a-z]+-calendar\.html$/i.test(page) && A.me && allowed(HUB)) { var h = location.hash.match(/^#event=(.+)$/); location.replace(A.calHref(marketOf(page), h ? decodeURIComponent(h[1]) : '')); } }
+  A.ready.then(toBig);
   function home() { if (!A.me || A.admin()) return HUB; if (A.me.role === 'intern' || A.me.role === 'none') return MY; return anyWeek() ? HUB : firstCal() || MY; }
   A.home = home;
 
@@ -213,7 +217,7 @@ window.AMX = (function () {
   }
   /* a Home link beside "Back to <market>", for everyone who can open the hub */
   /* the market's calendar, in the colored bar at the top of each weekly checklist */
-  function calLink() { var m = marketOf(page), t = document.querySelector('.header .top-row'); if (!m || !t || !/^[a-z]+-20\d\d-\d\d-\d\d\.html$/.test(page.toLowerCase()) || !A.can('seecal', m) || document.getElementById('amxCalLink')) return; var a = document.createElement('a'); a.id = 'amxCalLink'; a.href = m + '-calendar.html'; a.textContent = '📅 Calendar'; a.style.cssText = 'margin-left:auto;align-self:center;padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:600 15px "DM Sans",sans-serif;text-decoration:none;white-space:nowrap'; t.style.flexWrap = 'wrap'; t.appendChild(a); }
+  function calLink() { var m = marketOf(page), t = document.querySelector('.header .top-row'); if (!m || !t || !/^[a-z]+-20\d\d-\d\d-\d\d\.html$/.test(page.toLowerCase()) || !A.can('seecal', m) || document.getElementById('amxCalLink')) return; var a = document.createElement('a'); a.id = 'amxCalLink'; a.href = A.calHref(m); a.textContent = '📅 Calendar'; a.style.cssText = 'margin-left:auto;align-self:center;padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:600 15px "DM Sans",sans-serif;text-decoration:none;white-space:nowrap'; t.style.flexWrap = 'wrap'; t.appendChild(a); }
   function homeLink() {
     var b = document.querySelector('a.back'); if (!b) return; if ((b.getAttribute('href') || '').split('#')[0] === HUB) { b.textContent = '← Home'; return; } if (document.getElementById('amxHome') || !anyWeek()) return;
     var h = document.createElement('a'); h.id = 'amxHome'; h.className = b.className; h.href = HUB; h.textContent = 'Home'; h.style.marginLeft = '22px'; b.after(h);

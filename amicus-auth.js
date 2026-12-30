@@ -45,7 +45,7 @@ window.AMX = (function () {
   }
   /* the Intern tasks page: on for Jake, Courtney and Alex unless switched; master admins switch it per person on the page itself */
   var SUP = {}; try { SUP = JSON.parse(ls('amicus_sup') || '{}') || {}; } catch (e) { }
-  A.sup = function (pid) { pid = pid || (A.me && A.me.pid); if (pid === 'jake') return true; return SUP[pid] === undefined ? pid === 'courtney' || pid === 'alex' : !!SUP[pid]; };
+  A.sup = function (pid) { pid = pid || (A.me && A.me.pid); if (pid === 'jake') return true; return SUP[pid] === undefined ? pid === 'courtney' || pid === 'alex' || pid === 'david' : !!SUP[pid]; };
   function supOn() { return !!A.me && A.me.role !== 'intern' && A.me.role !== 'none' && A.sup(); }
   /* whose hours someone sees: 'all', one market, or '' for nobody's. The database rules hold the same starting list */
   var HRS = {}; try { HRS = JSON.parse(ls('amicus_hrs') || '{}') || {}; } catch (e) { }
@@ -212,6 +212,8 @@ window.AMX = (function () {
     var s = document.createElement('script'); s.id = 'amxAssign'; s.src = 'amicus-assign.js'; s.onload = function () { if (week) AmicusAssign.hookWeek(m); else AmicusAssign.mountWeek(m); }; document.head.appendChild(s);
   }
   /* a Home link beside "Back to <market>", for everyone who can open the hub */
+  /* the market's calendar, in the colored bar at the top of each weekly checklist */
+  function calLink() { var m = marketOf(page), t = document.querySelector('.header .top-row'); if (!m || !t || !/^[a-z]+-20\d\d-\d\d-\d\d\.html$/.test(page.toLowerCase()) || !A.can('seecal', m) || document.getElementById('amxCalLink')) return; var a = document.createElement('a'); a.id = 'amxCalLink'; a.href = m + '-calendar.html'; a.textContent = '📅 Calendar'; a.style.cssText = 'margin-left:auto;align-self:center;padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:600 15px "DM Sans",sans-serif;text-decoration:none;white-space:nowrap'; t.style.flexWrap = 'wrap'; t.appendChild(a); }
   function homeLink() {
     var b = document.querySelector('a.back'); if (!b) return; if ((b.getAttribute('href') || '').split('#')[0] === HUB) { b.textContent = '← Home'; return; } if (document.getElementById('amxHome') || !anyWeek()) return;
     var h = document.createElement('a'); h.id = 'amxHome'; h.className = b.className; h.href = HUB; h.textContent = 'Home'; h.style.marginLeft = '22px'; b.after(h);
@@ -236,7 +238,7 @@ window.AMX = (function () {
   }
   function open_() {
     html.classList.remove('amx-locked'); var w = document.getElementById('amxLock'); if (w) w.remove();
-    body(function () { tidyLinks(); homeLink(); assigned(); chip(); if (!A.admin() && window.unlockCourtney) window.unlockCourtney = function () { alert('Only Jake and Courtney can change this.'); }; });
+    body(function () { tidyLinks(); homeLink(); calLink(); assigned(); chip(); if (!A.admin() && window.unlockCourtney) window.unlockCourtney = function () { alert('Only Jake and Courtney can change this.'); }; });
   }
 
   /* ---------- start: use what this device knows at once, then confirm it with the database ---------- */

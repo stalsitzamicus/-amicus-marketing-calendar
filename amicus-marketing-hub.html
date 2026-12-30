@@ -111,7 +111,8 @@
 </style>
 <div class="hub-tabs" role="tablist"><button role="tab" id="tabMarkets" aria-controls="marketsPane" aria-selected="true">Markets</button><button role="tab" id="tabCal" aria-controls="calPane" aria-selected="false">📅 Calendar</button></div>
 <div id="calPane" role="tabpanel" aria-labelledby="tabCal" hidden></div>
-<div id="ckSum" style="padding:26px 24px 0"></div>
+<div id="rq" style="max-width:960px;margin:0 auto;padding:26px 24px 0"></div>
+<div id="ckSum" style="padding:0 24px"></div>
 <div id="marketsPane" role="tabpanel" aria-labelledby="tabMarkets">
 <div class="portfolio-label">Northern Portfolios</div>
 <div class="cities north">
@@ -177,7 +178,7 @@
 })();
 </script>
 <script src="amicus-clock.js"></script>
-<script>AmicusClock.summary(document.getElementById('ckSum'));</script>
+<script>AmicusClock.requests(document.getElementById('rq'));AmicusClock.summary(document.getElementById('ckSum'));</script>
 <div class="divider"><hr/></div>
 
 <div class="goals-section">

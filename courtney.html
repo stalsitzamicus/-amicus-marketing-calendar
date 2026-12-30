@@ -72,6 +72,7 @@
 
 <script src="amicus-weeks.js"></script>
 <script src="amicus-clock.js"></script>
+<script src="amicus-assign.js"></script>
 <script src="amicus-admin.js"></script>
 <script>
 const DEMO_TODAY=AMICUS.today();
@@ -118,14 +119,17 @@ function toggleCollapse(k){ collapse[k]=!collapse[k]; try{localStorage.setItem('
 
 // --- edits write straight to the right market's media node ---
 function cSet(base,id,field,val){ if(refs[base]) refs[base].child(id).update({[field]:(val||'').trim()}); }
-function cToggle(base,id,field){ const bag=mediaByMarket[base]||{}; const it=bag[id]; if(!it||!refs[base])return; refs[base].child(id).update({[field]:!it[field]}); }
+function cToggle(base,id,field){ const bag=mediaByMarket[base]||{}; const it=bag[id]; if(!it||!refs[base])return; refs[base].child(id).update({[field]:!it[field]}); AmicusAssign.follow('md',base+'-'+AMICUS.weekOf(it.date),id,!it[field],field); }
 function cType(base,id,val){ if(refs[base]) refs[base].child(id).update({type:val}); }
 function cDelete(base,id){ if(!refs[base])return; if(!confirm('Archive this item? It stays in the database but hides here.')) return; refs[base].child(id).update({archived:true}); }
 
 var VLOGO={ig:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.2" cy="6.8" r="1.1" fill="#fff" stroke="none"/></svg>',yt:'<svg viewBox="0 0 24 24"><path d="M9.2 8.3l6.4 3.7-6.4 3.7z" fill="#fff"/></svg>',tt:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M13.6 4c.4 1.9 1.8 3.2 3.9 3.4v2.5c-1.4 0-2.8-.5-3.9-1.3v5.6a4.4 4.4 0 1 1-4.4-4.4c.3 0 .6 0 .9.1v2.6a1.9 1.9 0 1 0 1.3 1.8V4z"/></svg>',g:'<svg viewBox="0 0 24 24"><text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="800" font-family="Arial,Helvetica,sans-serif" fill="#4285F4">G</text></svg>'};
 var VTITLE={ig:'Instagram',yt:'YouTube',tt:'TikTok',g:'Google (Jake)'};
 var VP=[['postIG','ig'],['postYT','yt'],['postTT','tt'],['postGoogle','g']];
-function cPostedCell(it){ if(it.type!=='video') return statusCell(it,'posted'); var h='<span class="vpost">'; VP.forEach(function(p){ var on=!!it[p[0]]; h+='<span class="vp '+p[1]+(on?' on':'')+'" title="'+VTITLE[p[1]]+'" onclick="cVideoPost(\''+it._mk+'\',\''+it.id+'\',\''+p[0]+'\')">'+VLOGO[p[1]]+'<span class="vpchk">✓</span></span>'; }); return h+'</span>'; }
+function cPostedCell(it){ if(AmicusAssign.chans(it)) return AmicusAssign.chanCell(it,f=>`cChan('${it._mk}','${it.id}','${f}')`); if(it.type!=='video') return statusCell(it,'posted'); var h='<span class="vpost">'; VP.forEach(function(p){ var on=!!it[p[0]]; h+='<span class="vp '+p[1]+(on?' on':'')+'" title="'+VTITLE[p[1]]+'" onclick="cVideoPost(\''+it._mk+'\',\''+it.id+'\',\''+p[0]+'\')">'+VLOGO[p[1]]+'<span class="vpchk">✓</span></span>'; }); return h+'</span>'; }
+function wkOf(it){ return it._mk+'-'+AMICUS.weekOf(it.date); }
+function cChan(base,id,f){ const it=(mediaByMarket[base]||{})[id]; if(!it||!refs[base])return; const n=Object.assign({},it,{[f]:!it[f]}),done=AmicusAssign.allOut(n); refs[base].child(id).update({[f]:!!n[f],posted:done}); AmicusAssign.follow('md',base+'-'+AMICUS.weekOf(it.date),id,done,'posted'); }
+AMX.ready.then(()=>{ MARKETS.forEach(m=>[0,7,14].forEach(n=>AmicusAssign.wantGiven('md',m.base+'-'+AMICUS.addDays(AMICUS.currentWeek(),n)))); AmicusAssign.onChange(render); AMX.onPeople(render); });
 function cVideoPost(base,id,field){ var bag=mediaByMarket[base]||{}; var it=bag[id]; if(!it||!refs[base])return; var pg={postIG:!!it.postIG,postYT:!!it.postYT,postTT:!!it.postTT,postGoogle:!!it.postGoogle}; var nv=!it[field]; pg[field]=nv; var u={}; u[field]=nv; u.posted=!!(pg.postIG&&pg.postYT&&pg.postTT&&pg.postGoogle); refs[base].child(id).update(u); }
 function statusCell(it,field){ const on=!!it[field]; return '<span class="m-status'+(on?' on':'')+'" onclick="cToggle(\''+it._mk+'\',\''+it.id+'\',\''+field+'\')">'+(on?'✓':'')+'</span>'; }
 function gatherCell(it){
@@ -150,7 +154,7 @@ function cTable(items){
     const mlink='<input class="m-input" placeholder="https://…" value="'+esc(it.mediaLink)+'" onchange="cSet(\''+it._mk+'\',\''+it.id+'\',\'mediaLink\',this.value)">';
     const dlink='<input class="m-input" placeholder="OneDrive…" value="'+esc(it.oneDrive)+'" onchange="cSet(\''+it._mk+'\',\''+it.id+'\',\'oneDrive\',this.value)">';
     const notes='<input class="m-input" value="'+esc(it.notes)+'" onchange="cSet(\''+it._mk+'\',\''+it.id+'\',\'notes\',this.value)">';
-    h+='<tr class="'+cls+'"><td>'+mk+'</td><td style="min-width:180px">'+title+badge+'</td><td>'+dcell+'</td><td>'+type+'</td>'+
+    h+='<tr class="'+cls+'"><td>'+mk+'</td><td style="min-width:180px">'+title+badge+AmicusAssign.mdLine(wkOf(it),it)+'</td><td>'+dcell+'</td><td>'+type+'</td>'+
        '<td style="min-width:110px">'+mlink+'</td><td style="min-width:120px">'+gatherCell(it)+'</td>'+
        '<td>'+statusCell(it,'editDone')+'</td><td>'+statusCell(it,'storyPin')+'</td><td>'+cPostedCell(it)+'</td><td>'+statusCell(it,'oneDriveDone')+'</td>'+
        '<td style="min-width:110px">'+dlink+'</td><td style="min-width:150px">'+notes+'</td><td>'+statusCell(it,'monday')+'</td>'+

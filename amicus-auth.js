@@ -22,7 +22,12 @@ window.AMX = (function () {
   /* ---------- who can do what ---------- */
   A.admin = function () { return !!A.me && A.me.role === 'admin'; };
   /* each permission lists the markets it covers: {all:true} or {lehigh:true, ...} */
-  function scope(p, perm, mk) { var s = p && p.perms && p.perms[perm]; return !!s && (mk === undefined ? Object.keys(s).some(function (k) { return s[k]; }) : !!(s.all || (mk !== 'all' && s[mk]))); }
+  /* viewers and interns look but never change anything, whatever boxes were ticked for them; the database rules say the same */
+  var EDITS = { cal: 1, check: 1, assign: 1, daily: 1 };
+  A.viewer = function (p) { return !!p && (p.role === 'intern' || p.role === 'none' || p.type === 'exec' || p.type === 'calview'); };
+  A.edits = function (perm) { return !!EDITS[perm]; };
+  function scope(p, perm, mk) { if (A.viewer(p)) { if (EDITS[perm]) return false; if (perm === 'seetasks' && p.role !== 'intern' && has(p, 'assign', mk)) return true; } return has(p, perm, mk); }
+  function has(p, perm, mk) { var s = p && p.perms && p.perms[perm]; return !!s && (mk === undefined ? Object.keys(s).some(function (k) { return s[k]; }) : !!(s.all || (mk !== 'all' && s[mk]))); }
   A.can = function (perm, mk) { return A.admin() || scope(A.me, perm, mk); };
   A.sees = function (mk) { return mk === 'all' ? A.can('seecal') : A.can('seecal', mk); };
   function inMk(p, mk) { return !!p && (p.role === 'admin' || !!(p.markets && (p.markets.all || p.markets[mk]))); }
@@ -37,9 +42,10 @@ window.AMX = (function () {
     if (p === MY) return true;
     if (A.admin()) return true;
     if (A.me.role === 'none' || /^(jake|people|activity|brooks)/.test(p)) return false;
+    if (/^referrals/.test(p)) return A.refs().length > 0;
     if (/^hours/.test(p)) return !!A.hours();
     if (/^intern-tasks/.test(p)) return A.me.role !== 'intern';
-    if (/^courtney/.test(p)) return A.can('seetasks', 'all') && A.can('seeweek', 'all');
+    if (/^courtney/.test(p)) return has(A.me, 'seetasks', 'all') && A.can('seeweek', 'all');
     if (m) return /-calendar\.html$/.test(p) ? A.can('seecal', m) : A.can('seeweek', m);
     return anyWeek();
   }
@@ -50,6 +56,9 @@ window.AMX = (function () {
   /* whose hours someone sees: 'all', one market, or '' for nobody's. The database rules hold the same starting list */
   var HRS = {}; try { HRS = JSON.parse(ls('amicus_hrs') || '{}') || {}; } catch (e) { }
   A.hours = function (pid) { pid = pid || (A.me && A.me.pid); var p = A.people[pid] || (A.me && A.me.pid === pid ? A.me : {}); if (p.role === 'admin') return 'all'; if (p.role === 'intern' || p.role === 'none') return ''; var v = HRS[pid] || { david: 'all', alex: 'lehigh', vinny: 'binghamton', wolf: 'binghamton' }[pid]; return v && v !== 'none' ? v : ''; };
+  /* referrals: owners and executive viewers see every market, everyone else but interns sees their own markets */
+  A.refsAll = function () { return !!A.me && (A.admin() || A.me.type === 'exec' || A.me.pid === 'david' || (A.me.role !== 'intern' && A.me.role !== 'none' && !!A.me.markets.all)); };
+  A.refs = function () { if (!A.me || A.me.role === 'intern' || A.me.role === 'none') return []; return MARKETS.filter(function (m) { return A.refsAll() || !!A.me.markets[m[0]]; }); };
   function firstCal() { var m = MARKETS.filter(function (x) { return A.can('seecal', x[0]); })[0]; return m ? m[0] + '-calendar.html' : null; }
   /* the big calendar on the home page, for everyone who can open it; people with only a calendar keep their market's own page */
   A.calHref = function (mk, ev) { var big = A.me && allowed(HUB); return (big ? HUB : (mk && mk !== 'all' ? mk : 'lehigh') + '-calendar.html') + (ev ? '#event=' + encodeURIComponent(ev) : big ? '#calendar' + (mk ? '=' + mk : '') : ''); };
@@ -239,7 +248,7 @@ window.AMX = (function () {
   function chip() {
     if (document.getElementById('amxMe')) return;
     var d = document.createElement('div'); d.id = 'amxMe';
-    d.innerHTML = '<nav hidden>' + (anyWeek() && page !== HUB ? '<a href="' + HUB + '">Hub</a>' : '') + '<a href="' + MY + '">My work</a><a href="intern-tasks.html" data-sup' + (supOn() ? '' : ' hidden') + '>Intern tasks</a>' + (!anyWeek() && firstCal() && page !== firstCal() ? '<a href="' + firstCal() + '">Calendar</a>' : '') + '<a href="hours.html" data-hrs' + (A.hours() ? '' : ' hidden') + '>Intern hours</a>' + (A.admin() ? '<a href="people.html">People and access</a><a href="activity.html">Activity</a>' : '') + '<button type="button" data-pw>Change password</button><button type="button" data-out>Sign out</button></nav><button type="button" aria-expanded="false"><i>' + esc(A.me.name.charAt(0).toUpperCase()) + '</i>' + esc(A.me.name) + '</button>';
+    d.innerHTML = '<nav hidden>' + (anyWeek() && page !== HUB ? '<a href="' + HUB + '">Hub</a>' : '') + '<a href="' + MY + '">My work</a><a href="intern-tasks.html" data-sup' + (supOn() ? '' : ' hidden') + '>Intern tasks</a>' + (!anyWeek() && firstCal() && page !== firstCal() ? '<a href="' + firstCal() + '">Calendar</a>' : '') + (A.refs().length ? '<a href="referrals.html">Referrals</a>' : '') + '<a href="hours.html" data-hrs' + (A.hours() ? '' : ' hidden') + '>Intern hours</a>' + (A.admin() ? '<a href="people.html">People and access</a><a href="activity.html">Activity</a>' : '') + '<button type="button" data-pw>Change password</button><button type="button" data-out>Sign out</button></nav><button type="button" aria-expanded="false"><i>' + esc(A.me.name.charAt(0).toUpperCase()) + '</i>' + esc(A.me.name) + '</button>';
     document.body.appendChild(d);
     var n = d.querySelector('nav'), b = d.lastChild;
     b.onclick = function (e) { e.stopPropagation(); n.hidden = !n.hidden; b.setAttribute('aria-expanded', !n.hidden); };
@@ -257,7 +266,7 @@ window.AMX = (function () {
   if (cached && cached.role && cached.name) { A.me = cached; applyOldKeys(); if (!allowed(page)) { html.classList.add('amx-locked'); location.replace(home()); } else open_(); }
   else { ['amicus_jake_v1', 'amicus_courtney_v1', 'amicus_brooks_v1'].forEach(function (k) { ls(k, null); }); html.classList.add('amx-locked'); }
 
-  function norm(pid, p, email) { return { pid: pid, name: p.name || 'Me', role: p.role || 'none', markets: p.markets || {}, perms: p.perms || {}, owner: email === OWNER }; }
+  function norm(pid, p, email) { return { pid: pid, name: p.name || 'Me', role: p.role || 'none', type: p.type || '', markets: p.markets || {}, perms: p.perms || {}, owner: email === OWNER }; }
   function sorted(x) { return JSON.stringify(x, function (k, v) { return v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce(function (o, q) { o[q] = v[q]; return o; }, {}) : v; }); }
   function profile(pid, email) {
     db.ref('access/people/' + pid).on('value', function (sn) {

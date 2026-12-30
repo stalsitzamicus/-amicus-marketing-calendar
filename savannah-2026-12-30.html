@@ -370,7 +370,7 @@ function renderTikTok(){
   return html+'</div>';
 }
 function toggleFilmed(id){ if(!media[id]) return; media[id].filmed=!media[id].filmed; saveMedia(); render(); }
-function setFilmLink(id,val){ if(!media[id]) return; media[id].mediaLink=(val||'').trim(); saveMedia(); }
+function setFilmLink(id,val){ if(!media[id]) return; media[id].mediaLink=(val||'').trim(); saveMedia(); if(window.AmicusAssign) AmicusAssign.followLink('md',PORTFOLIO_KEY,id,val); }
 
 function render(){ if(__holdRender){ __renderPending=true; return; } renderTabs();renderContent();}
 function renderTabs(){
@@ -559,7 +559,7 @@ function mediaTable(items,iso,compact){
                            : (it.oneDrive?'<a class="m-link" href="'+esc(it.oneDrive)+'" target="_blank" rel="noopener">Folder ↗</a>':'<span style="color:#ccc">—</span>');
     const notes = editable ? '<input class="m-input" value="'+esc(it.notes)+'" onchange="mediaSet(\''+it.id+'\',\'notes\',this.value)">'
                            : '<span style="color:#666">'+esc(it.notes)+'</span>';
-    h+='<tr class="'+cls+'"><td style="min-width:200px">'+title+badges+'</td><td>'+type+'</td><td style="min-width:110px">'+mlink+'</td>'+
+    h+='<tr class="'+cls+'"><td style="min-width:200px">'+title+badges+(window.AmicusAssign&&AmicusAssign.mdLine?AmicusAssign.mdLine(PORTFOLIO_KEY,it):'')+'</td><td>'+type+'</td><td style="min-width:110px">'+mlink+'</td>'+
        '<td style="min-width:120px">'+gatherCell(it)+'</td>'+
        '<td>'+statusCell(it,'editDone')+'</td><td>'+statusCell(it,'storyPin')+'</td><td>'+postedCell(it)+'</td><td>'+statusCell(it,'oneDriveDone')+'</td>'+
        '<td style="min-width:110px">'+dlink+'</td><td style="min-width:150px">'+notes+'</td>'+
@@ -597,10 +597,10 @@ function toggleGathered(id){ if(!media[id]) return; media[id].gathered=!media[id
 function adjManual(key,d){ manualGoals[key]=Math.max(0,(manualGoals[key]||0)+d); saveState(); }
 function adjBonus(key,d){ manualBonus[key]=Math.max(0,(manualBonus[key]||0)+d); saveState(); }
 function setManual(goalKey,val){ manualGoals[goalKey]=parseInt(val)||0; saveState(); render(); }
-function setLink(key,val){ val=(val||'').trim(); if(val){taskLinks[key]=val;} else {delete taskLinks[key];} saveState(); render(); }
+function setLink(key,val){ val=(val||'').trim(); if(val){taskLinks[key]=val;} else {delete taskLinks[key];} saveState(); render(); if(window.AmicusAssign) AmicusAssign.ckLink(key,val); }
 function toggleCollapse(k){ collapse[k]=!collapse[k]; try{localStorage.setItem('amicus_media_collapse',JSON.stringify(collapse));}catch(e){} render(); }
 
-function mediaSet(id,field,val){ if(!canEditMedia()||!media[id]) return; media[id][field]=(val||'').trim(); saveMedia(); }
+function mediaSet(id,field,val){ if(!canEditMedia()||!media[id]) return; media[id][field]=(val||'').trim(); saveMedia(); if(field==='mediaLink'&&window.AmicusAssign) AmicusAssign.followLink('md',PORTFOLIO_KEY,id,val); }
 function mediaToggle(id,field){ if(!canEditMedia()||!media[id]) return; media[id][field]=!media[id][field]; saveMedia(); render(); if(window.AmicusAssign) AmicusAssign.follow('md',PORTFOLIO_KEY,id,media[id][field],field); }
 function mediaType(id,val){ if(!canEditMedia()||!media[id]) return; media[id].type=val; saveMedia(); render(); }
 function mediaAdd(iso){ if(!canEditMedia()) return; const id='m'+Date.now(); media[id]={id:id,title:"New idea",type:"video",date:iso,mediaLink:"",oneDrive:"",editDone:false,storyPin:false,posted:false,oneDriveDone:false,needsGather:false,gathered:false,monday:false,notes:""}; saveMedia(); render(); }

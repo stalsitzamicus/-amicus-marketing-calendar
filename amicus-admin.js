@@ -110,14 +110,5 @@ window.AmicusAdmin = (function () {
       X.onChange(draw); A.onPeople(draw); draw();
     });
   }
-  /* Thursday and Monday notes on each market, the same ones as before */
-  function notes(root) {
-    A.ready.then(function () {
-      var L = ['Lehigh', 'Binghamton', 'Troy', 'Savannah', 'Charleston', 'Tulane', 'Ohio'], SHOW = { Savannah: 'SCAD', Tulane: 'NOLA' }, ref = db.ref('portfolios/jake-private/notes'), tm = {};
-      root.innerHTML = '<h2>Market check-ins</h2><p class="sub">Your notes for Thursday and Monday. They save as you type.</p><div class="ad-m">' + L.map(function (m) { return '<label class="ad-c" style="display:block;font-weight:600">' + (SHOW[m] || m) + '<textarea data-n="' + m + '" rows="4" placeholder="Done, missing, next steps" style="display:block;width:100%;margin-top:8px;padding:9px 11px;border:1px solid #3b3835;border-radius:9px;background:#0f0f0f;color:#fff;font:400 14px/1.5 \'DM Sans\',sans-serif;resize:vertical"></textarea><small style="display:block;height:18px;color:#a5d6a7;font-weight:400" role="status"></small></label>'; }).join('') + '</div>';
-      ref.on('value', function (s) { var v = s.val() || {}; root.querySelectorAll('textarea').forEach(function (t) { if (t !== document.activeElement && !tm[t.dataset.n]) t.value = v[t.dataset.n] || ''; }); }, function (e) { console.error(e); });
-      root.addEventListener('input', function (e) { var t = e.target, n = t.dataset.n, o = t.nextElementSibling; clearTimeout(tm[n]); tm[n] = setTimeout(function () { ref.child(n).set(t.value).then(function () { tm[n] = 0; o.textContent = 'Saved'; setTimeout(function () { o.textContent = ''; }, 1500); }, function () { tm[n] = 0; o.textContent = 'That didn’t save. Try again.'; }); }, 500); });
-    });
-  }
-  return { monthly: monthly, jake: jake, content: content, notes: notes };
+  return { monthly: monthly, jake: jake, content: content };
 })();

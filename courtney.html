@@ -118,7 +118,7 @@ function allItems(){
 function toggleCollapse(k){ collapse[k]=!collapse[k]; try{localStorage.setItem('amicus_c_collapse',JSON.stringify(collapse));}catch(e){} render(); }
 
 // --- edits write straight to the right market's media node ---
-function cSet(base,id,field,val){ if(refs[base]) refs[base].child(id).update({[field]:(val||'').trim()}); }
+function cSet(base,id,field,val){ if(refs[base]) refs[base].child(id).update({[field]:(val||'').trim()}); const it=(mediaByMarket[base]||{})[id]; if(field==='mediaLink'&&it) AmicusAssign.followLink('md',base+'-'+AMICUS.weekOf(it.date),id,val); }
 function cToggle(base,id,field){ const bag=mediaByMarket[base]||{}; const it=bag[id]; if(!it||!refs[base])return; refs[base].child(id).update({[field]:!it[field]}); AmicusAssign.follow('md',base+'-'+AMICUS.weekOf(it.date),id,!it[field],field); }
 function cType(base,id,val){ if(refs[base]) refs[base].child(id).update({type:val}); }
 function cDelete(base,id){ if(!refs[base])return; if(!confirm('Archive this item? It stays in the database but hides here.')) return; refs[base].child(id).update({archived:true}); }

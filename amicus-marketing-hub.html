@@ -90,6 +90,9 @@
 <a id="jakeIcon" href="jake.html" title="Jake — private" aria-label="Jake private tab">J<span class="lockdot">🔒</span></a>
 <a id="courtneyIcon" href="courtney.html" title="Courtney — media" aria-label="Courtney media tab">C<span class="lockdot">🔒</span></a>
 
+<a id="refIcon" href="referrals.html" hidden>Referrals</a>
+<style>#refIcon{position:absolute;top:18px;right:18px;z-index:9998;padding:10px 18px;border-radius:99px;background:#ffcc80;color:#241600;font:600 14px/20px "DM Sans",sans-serif;text-decoration:none}#refIcon[hidden]{display:none}#refIcon:hover{background:#ffd89b}#refIcon:focus-visible{outline:2px solid #4a90d9;outline-offset:3px}</style>
+<script>AMX.ready.then(function(){document.getElementById("refIcon").hidden=!AMX.refs().length;});</script>
 <div class="hero">
   <div class="hero-wordmark">
     <span class="amicus">AMICUS</span>

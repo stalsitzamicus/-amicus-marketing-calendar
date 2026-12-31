@@ -418,7 +418,7 @@ function openEvent(e,edit,isNew,back){
     +'<label class="amx-check"><input type="checkbox" name="allDay"'+(e.allDay?' checked':'')+'> All day</label>'
     +'<div class="amx-two amx-times"><label>From<input type="time" name="startTime" value="'+esc(e.startTime||'09:00')+'"></label><label>To<input type="time" name="endTime" value="'+esc(e.endTime||(e.startTime?p2(Math.min(23,+e.startTime.slice(0,2)+1))+e.startTime.slice(2):'10:00'))+'"></label></div>'
     +'<fieldset class="amx-staff amx-rep"><legend>Repeats</legend><select name="rep" aria-label="How often it repeats">'+REPS.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join('')+'</select><div data-rdays role="group" aria-label="Days it repeats on">'+DOW.map(function(x,n){return '<label><input type="checkbox" name="rday" value="'+n+'"><span>'+x+'</span></label>';}).join('')+'</div><label data-runtil>Until<input type="date" name="until"></label><p class="amx-muted" data-rcount role="status"></p></fieldset>'
-    +'<fieldset class="amx-staff"><legend>Event Staffing</legend><div data-shifts></div><div data-staff></div><select data-addp aria-label="Add someone to this event"></select>'+(AMX.admin()?'<a href="people.html" target="_blank">Add or remove people</a>':'')+'<input type="hidden" name="staffing"></fieldset>'
+    +'<fieldset class="amx-staff"><legend>Event Staffing</legend><div data-shifts></div><div data-staff></div><select data-addp aria-label="Add someone to this event"></select>'+(AMX.admin()?'<a href="people.html" target="_blank">Add or remove people</a> &nbsp; <a href="people.html#roles" target="_blank">Edit roles</a>':'')+'<input type="hidden" name="staffing"></fieldset>'
     +'<label>Location<input name="location" maxlength="200" value="'+esc(e.location)+'"></label>'
     +'<label>Event details<textarea name="notes" rows="4" maxlength="4000">'+esc(e.notes)+'</textarea></label>'
     +('<label>Event toolkit link<input type="url" name="toolkit" placeholder="Paste OneDrive link to the toolkit…" value="'+esc(url(e.toolkit))+'"></label>'
@@ -435,8 +435,8 @@ function openEvent(e,edit,isNew,back){
   function staffing(){
     var mk=q.market?q.market.value:e.market,ok=AMX.taggable(mk);Object.keys(ST).forEach(function(i){if(!ok.some(function(p){return p.id===i;}))delete ST[i];});
     f.querySelector('[data-shifts]').innerHTML=SH.map(function(x,n){return '<div class="amx-shift"><b>Shift '+(n+1)+'</b><input type="time" data-sf="'+n+'" aria-label="Shift '+(n+1)+' starts" value="'+esc(x.from)+'"><span>to</span><input type="time" data-st="'+n+'" aria-label="Shift '+(n+1)+' ends" value="'+esc(x.to)+'"><button type="button" data-sx="'+n+'" aria-label="Remove shift '+(n+1)+'">×</button></div>';}).join('')+(SH.length<3?'<button type="button" class="amx-link" data-sadd>+ Add '+(SH.length?'another':'a')+' shift</button>':'');
-    f.querySelector('[data-staff]').innerHTML=Object.keys(ST).map(function(i){var x=ST[i],std=ROLES.indexOf(x.role)>-1||!x.role&&!x.own;return '<div class="amx-person"><strong>'+esc(AMX.name(i))+'</strong><select data-r="'+esc(i)+'" aria-label="Role for '+esc(AMX.name(i))+'"><option value="">No role</option>'+ROLES.map(function(k){return '<option'+(k===x.role?' selected':'')+'>'+k+'</option>';}).join('')+'<option value="*"'+(std?'':' selected')+'>Other…</option></select><button type="button" data-px="'+esc(i)+'" aria-label="Remove '+esc(AMX.name(i))+'">×</button>'+(std?'':'<input data-ro="'+esc(i)+'" maxlength="30" placeholder="What are they doing?" aria-label="Role for '+esc(AMX.name(i))+'" value="'+esc(x.role)+'">')+(SH.length?'<div class="amx-works">'+SH.map(function(_,n){return '<label><input type="checkbox" data-w="'+esc(i)+'" data-n="'+(n+1)+'"'+(x.on['s'+(n+1)]?' checked':'')+'> Shift '+(n+1)+'</label>';}).join('')+'</div>':'')+'</div>';}).join('');
-    f.querySelector('[data-addp]').innerHTML='<option value="">'+(Object.keys(ST).length?'Add another person…':'Add a person…')+'</option>'+ok.filter(function(p){return !ST[p.id];}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join('');keep();
+    f.querySelector('[data-staff]').innerHTML=Object.keys(ST).map(function(i){var x=ST[i],std=ROLES().indexOf(x.role)>-1||!x.role&&!x.own;return '<div class="amx-person"><strong>'+esc(AMX.name(i))+'</strong><select data-r="'+esc(i)+'" aria-label="Role for '+esc(AMX.name(i))+'"><option value="">No role</option>'+ROLES().map(function(k){return '<option'+(k===x.role?' selected':'')+'>'+esc(k)+'</option>';}).join('')+'<option value="*"'+(std?'':' selected')+'>Other…</option></select><button type="button" data-px="'+esc(i)+'" aria-label="Remove '+esc(AMX.name(i))+'">×</button>'+(std?'':'<input data-ro="'+esc(i)+'" maxlength="30" placeholder="What are they doing?" aria-label="Role for '+esc(AMX.name(i))+'" value="'+esc(x.role)+'">')+(SH.length?'<div class="amx-works">'+SH.map(function(_,n){return '<label><input type="checkbox" data-w="'+esc(i)+'" data-n="'+(n+1)+'"'+(x.on['s'+(n+1)]?' checked':'')+'> Shift '+(n+1)+'</label>';}).join('')+'</div>':'')+'</div>';}).join('');
+    f.querySelector('[data-addp]').innerHTML='<option value="">'+(Object.keys(ST).length?'Add another person…':'Add a person…')+'</option>'+AMX.options(ok.filter(function(p){return !ST[p.id];}));keep();
   }
   var sb=f.querySelector('.amx-staff:not(.amx-rep)');
   sb.addEventListener('click',function(x){var d=x.target.dataset;
@@ -450,6 +450,8 @@ function openEvent(e,edit,isNew,back){
     else if(d.sf){SH[+d.sf].from=t.value;keep();}else if(d.st){SH[+d.st].to=t.value;keep();}
     else if(d.w){if(t.checked)ST[d.w].on['s'+d.n]=true;else delete ST[d.w].on['s'+d.n];keep();}});
   staffing();
+  /* roles changed in another tab: show the new list without closing the form */
+  var rl=JSON.stringify(ROLES());AMX.fns.push(function(){var n=JSON.stringify(ROLES());if(f.isConnected&&n!==rl){rl=n;staffing();}});
   q.color.oninput=function(){q.ownc.checked=true;};
   /* repeating */
   var sr=isNew?[]:series(e),rd=Array.from(q.querySelectorAll('[name=rday]')),untilOwn=false;
@@ -491,10 +493,10 @@ function reopen(e,back){var n=list(e.market).filter(function(x){return x.id===e.
 /* on a market's own page, new events go to that market or to All Portfolios */
 var only=null;
 function newEvent(mk,day,back){openEvent({id:uid(),market:mk,title:'',cat:mk==='all'?'company':'leasing',catNote:'',start:day,end:day,allDay:true,location:'',notes:'',photos:''},true,true,back);}
-var ROLES=['Lead','Planner','Support'];
+function ROLES(){return AMX.eventRoles;}
 function shiftName(e,n){var x=(e.shifts||[])[n-1];return 'Shift '+n+(x&&x.from?', '+t12(x.from)+(x.to?'–'+t12(x.to):''):'');}
 /* staff in order: lead, planner, support, other roles, then no role */
-function crew(e){var s=e.staff||{};return Object.keys(e.people||{}).filter(AMX.name).map(function(i){var x=s[i]||{};return {id:i,name:AMX.name(i),role:x.role||'',on:[1,2,3].filter(function(n){return x.on&&x.on['s'+n]&&(e.shifts||[])[n-1];})};}).sort(function(a,b){function o(x){var i=ROLES.indexOf(x.role);return i>-1?i:x.role?3:4;}return o(a)-o(b)||a.name.localeCompare(b.name);});}
+function crew(e){var s=e.staff||{};return Object.keys(e.people||{}).filter(AMX.name).map(function(i){var x=s[i]||{};return {id:i,name:AMX.name(i),role:x.role||'',on:[1,2,3].filter(function(n){return x.on&&x.on['s'+n]&&(e.shifts||[])[n-1];})};}).sort(function(a,b){function o(x){var i=ROLES().indexOf(x.role);return i>-1?i:x.role?98:99;}return o(a)-o(b)||a.name.localeCompare(b.name);});}
 function names(e){return crew(e).map(function(x){return x.name+(x.role?' ('+x.role+')':'');});}
 function onIt(e){var l=crew(e);if(!l.length&&!canEdit(e.market))return'';
   var who=function(x){return '<b>'+esc(x.name)+'</b>'+(x.role?' ('+esc(x.role)+')':'');},sh=e.shifts||[],h=l.length?'':'<p class="amx-muted">No one yet</p>';

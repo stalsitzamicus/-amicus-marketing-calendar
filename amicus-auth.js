@@ -33,6 +33,23 @@ window.AMX = (function () {
   function inMk(p, mk) { return !!p && (p.role === 'admin' || !!(p.markets && (p.markets.all || p.markets[mk]))); }
   A.inMk = inMk;
   /* people who can be tagged in a market: only those who belong to it */
+  /* A person's role on the team, like Finance: Jake or Courtney set it in People and access. The first finance interns start with theirs. */
+  var FIN = [3002528764, 784444204, 176431333, 3625738974];
+  function hash(s) { var n = 5381; for (var i = 0; i < s.length; i++) n = (Math.imul(n, 33) + s.charCodeAt(i)) >>> 0; return n; }
+  A.title = function (p) { return !p ? '' : typeof p.title === 'string' ? p.title : p.role === 'intern' && FIN.indexOf(hash(A.slug(p.name))) > -1 ? 'Finance' : ''; };
+  /* interns who share a role become one group */
+  A.groups = function (l) {
+    var g = {}, out = [], one = []; l.forEach(function (p) { var k = p.role === 'intern' ? A.title(p) : ''; if (k) (g[k.toLowerCase()] = g[k.toLowerCase()] || { n: k, l: [] }).l.push(p); else if (p.role === 'intern') one.push(p); });
+    Object.keys(g).sort().forEach(function (k) { if (g[k].l.length < 2) { one.push(g[k].l[0]); return; } out.push({ k: k, n: g[k].n + (/intern/i.test(g[k].n) ? '' : ' interns'), l: g[k].l }); });
+    one.sort(function (a, b) { return a.name.localeCompare(b.name); }); return { one: one, groups: out, staff: l.filter(function (p) { return p.role !== 'intern'; }) };
+  };
+  /* the choices in a "who" menu: employees, interns, then each group */
+  A.options = function (l, pick) {
+    var G = A.groups(l), sec = function (n, x) { return !x.length ? '' : '<optgroup label="' + esc(n) + '">' + x.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === pick ? ' selected' : '') + '>' + esc(p.name) + (A.title(p) && p.role !== 'intern' ? ' (' + esc(A.title(p)) + ')' : '') + '</option>'; }).join('') + '</optgroup>'; };
+    return sec('Employees', G.staff) + sec('Interns', G.one) + G.groups.map(function (g) { return sec(g.n, g.l); }).join('');
+  };
+  /* what someone can be on an event; owners change the list */
+  A.EVROLES = ['Lead', 'Planner', 'Support']; A.eventRoles = A.EVROLES;
   A.taggable = function (mk) { return Object.keys(A.people).map(function (k) { return Object.assign({ id: k }, A.people[k]); }).filter(function (p) { return p.name && (mk === 'all' || inMk(p, mk)); }).sort(function (a, b) { return a.name.localeCompare(b.name); }); };
   A.name = function (id) { return A.people[id] ? A.people[id].name : ''; };
   function marketOf(p) { var m = MARKETS.filter(function (x) { return p.toLowerCase().replace(/^mck-/, '').indexOf(x[0]) === 0; })[0]; return m ? m[0] : null; }
@@ -281,6 +298,7 @@ window.AMX = (function () {
       open_(); readyOk(me);
       if (!A.listening) { A.listening = true;
         if (me.role === 'intern' || me.role === 'none') A.supLoaded = true; else { db.ref('settings/hoursSee').on('value', function (s) { HRS = s.val() || {}; ls('amicus_hrs', JSON.stringify(HRS)); var a = document.querySelector('#amxMe [data-hrs]'); if (a) a.hidden = !A.hours(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); }); db.ref('settings/supDash').on('value', function (s) { SUP = s.val() || {}; A.supLoaded = true; ls('amicus_sup', JSON.stringify(SUP)); var a = document.querySelector('#amxMe [data-sup]'); if (a) a.hidden = !supOn(); A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); A.supLoaded = true; A.fns.forEach(function (f) { f(); }); }); }
+        db.ref('settings/eventRoles').on('value', function (s) { var v = s.val(), l = v ? Object.keys(v).map(function (k) { return v[k]; }).filter(function (x) { return x && typeof x === 'string'; }) : []; A.eventRoles = l.length ? l : A.EVROLES; A.fns.forEach(function (f) { f(); }); }, function (e) { console.error(e); });
         db.ref('access/people').on('value', function (s) { A.people = s.val() || {}; A.fns.forEach(function (f) { f(); }); }, function () { }); }
     }
   }
